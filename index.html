@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>G0753 – Nautilus Collimator</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell" data-screen="menu">
+    <!-- Primary Full-Viewport 2D Game Canvas -->
+    <canvas id="game-canvas" aria-label="G0753 Nautilus Collimator 2D Underwater Viewport"></canvas>
+
+    <!-- Atmospheric Vignette & Damage/Pressure Overlay -->
+    <div id="fx-overlay" class="fx-overlay" aria-hidden="true"></div>
+
+    <!-- Main Menu Overlay -->
+    <main id="menu-screen" class="screen-overlay menu-screen">
+      <div class="menu-panel">
+        <div class="brand-badge">DEEP-SEA NETWORK RECOVERY // UNIT G0753</div>
+        <h1 class="game-title">
+          <span class="title-code">G0753</span>
+          <span class="title-main">NAUTILUS COLLIMATOR</span>
+        </h1>
+        <p class="game-subtitle">
+          Pilot an experimental chamber-ballast submersible into the abyssal trenches.
+          Regulate ballast pressure, compress particle beams into parallel rays, survive
+          crushing depth gradients, and restore the Nautilus energy network.
+        </p>
+
+        <div class="menu-actions">
+          <button type="button" id="btn-play" class="btn btn-primary btn-lg">
+            <span class="btn-icon" aria-hidden="true">▶</span>
+            Launch Mission
+          </button>
+          <button type="button" id="btn-levels" class="btn btn-secondary">
+            Sector Select (4 Levels)
+          </button>
+          <button type="button" id="btn-howto" class="btn btn-secondary">
+            Flight &amp; Collimator Manual
+          </button>
+          <button type="button" id="btn-settings" class="btn btn-secondary">
+            Audio &amp; Systems
+          </button>
+        </div>
+
+        <div class="menu-quick-audio">
+          <button type="button" id="btn-menu-mute" class="btn btn-ghost btn-sm" aria-pressed="false">
+            Audio: Active
+          </button>
+          <span class="version-tag">HTML5 Canvas Physics Engine // 4 Abyssal Sectors</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Active Gameplay HUD -->
+    <header id="hud-overlay" class="hud-overlay" hidden>
+      <!-- Top Telemetry Bar -->
+      <div class="hud-top">
+        <section class="hud-card hud-sector" aria-label="Mission Sector and Objective">
+          <div class="hud-row-between">
+            <span id="hud-level-badge" class="badge badge-cyan">SECTOR 01</span>
+            <span id="hud-level-name" class="sector-name">The Abyssal Entry</span>
+          </div>
+          <p id="hud-objective" class="objective-text">
+            Initializing telemetry...
+          </p>
+        </section>
+
+        <section class="hud-card hud-vitals" aria-label="Vehicle Integrity and Energy">
+          <div class="meter-group">
+            <div class="meter-label">
+              <span>HULL INTEGRITY</span>
+              <span id="hud-health-val" class="mono-val">100%</span>
+            </div>
+            <div class="meter-track">
+              <div id="hud-health-bar" class="meter-fill fill-health" style="--pct: 100%"></div>
+            </div>
+          </div>
+          <div class="meter-group">
+            <div class="meter-label">
+              <span>BEAM ENERGY</span>
+              <span id="hud-energy-val" class="mono-val">100%</span>
+            </div>
+            <div class="meter-track">
+              <div id="hud-energy-bar" class="meter-fill fill-energy" style="--pct: 100%"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="hud-card hud-env" aria-label="Depth, Pressure and Temperature">
+          <div class="env-stat">
+            <span class="stat-label">DEPTH</span>
+            <span id="hud-depth-val" class="stat-value mono-val">1,240 m</span>
+          </div>
+          <div class="env-stat">
+            <span class="stat-label">PRESSURE</span>
+            <span id="hud-pressure-val" class="stat-value mono-val">12.4 MPa</span>
+          </div>
+          <div class="env-stat">
+            <span class="stat-label">TEMP</span>
+            <span id="hud-temp-val" class="stat-value mono-val">4.2 °C</span>
+          </div>
+          <div id="hud-temp-phase" class="temp-pill">NOMINAL</div>
+        </section>
+
+        <div class="hud-controls-top">
+          <button type="button" id="btn-hud-mute" class="btn btn-icon-only" title="Toggle Mute" aria-label="Toggle Mute" aria-pressed="false">
+            🔊
+          </button>
+          <button type="button" id="btn-hud-pause" class="btn btn-secondary btn-sm">
+            Pause [Esc]
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Tutorial Banner (Level 1) -->
+      <aside id="tutorial-banner" class="tutorial-banner" hidden aria-live="polite">
+        <div class="tutorial-step-tag" id="tutorial-step-tag">TRAINING 1/5</div>
+        <div class="tutorial-body">
+          <h2 id="tutorial-title" class="tutorial-title">Horizontal Propulsion</h2>
+          <p id="tutorial-desc" class="tutorial-desc">Press A / D or Left / Right Arrow to navigate.</p>
+        </div>
+        <div class="tutorial-actions">
+          <button type="button" id="btn-skip-tutorial" class="btn btn-ghost btn-sm">Skip Training</button>
+        </div>
+      </aside>
+
+      <!-- Warning Alert Strip -->
+      <div id="hud-alert" class="hud-alert" hidden role="status" aria-live="assertive">
+        PRESSURE WARNING: CRUSHING DEPTH GRADIENT DETECTED
+      </div>
+
+      <!-- Bottom Engineering Console -->
+      <div class="hud-bottom">
+        <section class="hud-card hud-ballast" aria-label="Ballast Chamber Controls">
+          <div class="hud-row-between">
+            <span id="hud-manifold-mode" class="badge badge-teal">SUB BALLAST TRIM</span>
+            <span class="hint-micro">Q / E (+Shift to release)</span>
+          </div>
+          <div class="ballast-pair">
+            <div class="chamber-box">
+              <div class="chamber-header">
+                <span class="keycap">Q</span>
+                <span>LEFT CHAMBER</span>
+                <span id="hud-ballast-l-pct" class="mono-val">33%</span>
+              </div>
+              <div class="chamber-pips" id="hud-ballast-l-pips">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+            <div class="chamber-box">
+              <div class="chamber-header">
+                <span class="keycap">E</span>
+                <span>RIGHT CHAMBER</span>
+                <span id="hud-ballast-r-pct" class="mono-val">33%</span>
+              </div>
+              <div class="chamber-pips" id="hud-ballast-r-pips">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="hud-card hud-beam" aria-label="Particle Beam and Collimator Alignment">
+          <div class="hud-row-between">
+            <span class="stat-label">COLLIMATOR &amp; BEAM</span>
+            <span id="hud-beam-status" class="badge badge-amber">STANDBY [SPACE]</span>
+          </div>
+          <div class="beam-stats-row">
+            <div class="beam-mini">
+              <span class="stat-label">RAY WIDTH</span>
+              <span id="hud-beam-width" class="mono-val">18.0 px</span>
+            </div>
+            <div class="beam-mini">
+              <span class="stat-label">APERTURES</span>
+              <span id="hud-targets-val" class="mono-val">0 / 2</span>
+            </div>
+            <div class="beam-mini">
+              <span class="stat-label">ALIGNMENT</span>
+              <div class="meter-track meter-compact">
+                <div id="hud-align-bar" class="meter-fill fill-align" style="--pct: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="hud-card hud-controls-legend" aria-label="Controls Quick Reference">
+          <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</span>
+          <span><kbd>Q</kbd> <kbd>E</kbd> Ballast</span>
+          <span><kbd>Space</kbd> Beam</span>
+          <span><kbd>Mouse</kbd> Aim</span>
+        </section>
+      </div>
+    </header>
+
+    <!-- Native Modal Dialogs -->
+    <!-- Level Briefing Intro -->
+    <dialog id="dialog-intro" aria-labelledby="intro-title">
+      <div class="dialog-frame">
+        <span id="intro-sector" class="badge badge-cyan">SECTOR 01</span>
+        <h1 id="intro-title">The Abyssal Entry</h1>
+        <p id="intro-difficulty" class="difficulty-tag">Difficulty: Medium</p>
+        <p id="intro-brief" class="dialog-copy"></p>
+        <ul id="intro-objectives" class="objective-list"></ul>
+        <div class="dialog-actions">
+          <button type="button" id="btn-intro-start" class="btn btn-primary" autofocus>
+            Engage Thrusters
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Level Selection -->
+    <dialog id="dialog-levels" closedby="any" aria-labelledby="levels-title">
+      <div class="dialog-frame dialog-wide">
+        <div class="dialog-header">
+          <h1 id="levels-title">Nautilus Network Sectors</h1>
+          <form method="dialog">
+            <button type="submit" value="close" class="btn btn-ghost btn-sm" aria-label="Close Level Select">✕</button>
+          </form>
+        </div>
+        <div id="levels-grid" class="levels-grid"></div>
+      </div>
+    </dialog>
+
+    <!-- How to Play -->
+    <dialog id="dialog-howto" closedby="any" aria-labelledby="howto-title">
+      <div class="dialog-frame dialog-wide">
+        <div class="dialog-header">
+          <h1 id="howto-title">Nautilus Pilot &amp; Collimator Manual</h1>
+          <form method="dialog">
+            <button type="submit" value="close" class="btn btn-ghost btn-sm" aria-label="Close Manual">✕</button>
+          </form>
+        </div>
+        <div class="manual-grid">
+          <article class="manual-card">
+            <h2>1. Vehicle Flight &amp; Hydrodynamics</h2>
+            <p>Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd> to thrust. Your submersible carries underwater momentum, drag, and buoyancy based on its ballast chambers.</p>
+          </article>
+          <article class="manual-card">
+            <h2>2. Chamber-Ballast Control (<kbd>Q</kbd> / <kbd>E</kbd>)</h2>
+            <p>In free flight, <kbd>Q</kbd> (Left) and <kbd>E</kbd> (Right) regulate hull buoyancy and pitch trim. Hold <kbd>Shift</kbd> + <kbd>Q</kbd>/<kbd>E</kbd> to step down.</p>
+            <p>Fly inside a glowing <strong>Collimator Coupling Ring</strong> to link your manifold: <kbd>Q</kbd>/<kbd>E</kbd> then compress the collimator's upper/lower chambers!</p>
+          </article>
+          <article class="manual-card">
+            <h2>3. Beam Narrowing &amp; Parallel Alignment</h2>
+            <p>Hold <kbd>Space</kbd> and aim with your <kbd>Mouse</kbd> to emit a particle beam. Compress both collimator chambers evenly to narrow wide beams into crisp parallel rays (&le; 14 px), and balance <kbd>Q</kbd> vs <kbd>E</kbd> to steer the beam angle into glowing <strong>Target Apertures</strong>.</p>
+          </article>
+          <article class="manual-card">
+            <h2>4. Pressure, Currents &amp; Thermal Cycles</h2>
+            <p><strong>Crushing Depth Gradients:</strong> Violet/crimson pressure waves crush the hull—time your crossings or shelter in cyan <strong>Safe Zones</strong>.</p>
+            <p><strong>Thermal Vents &amp; Cycles:</strong> Heat expands ballast chambers, widening beams and shifting deflection. Over-compress chambers to compensate!</p>
+          </article>
+        </div>
+        <div class="dialog-actions">
+          <form method="dialog">
+            <button type="submit" value="close" class="btn btn-primary" autofocus>Understood</button>
+          </form>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Settings -->
+    <dialog id="dialog-settings" closedby="any" aria-labelledby="settings-title">
+      <div class="dialog-frame">
+        <div class="dialog-header">
+          <h1 id="settings-title">Systems &amp; Audio Calibration</h1>
+          <form method="dialog">
+            <button type="submit" value="close" class="btn btn-ghost btn-sm" aria-label="Close Settings">✕</button>
+          </form>
+        </div>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Master Volume</span>
+            <input type="range" id="vol-master" min="0" max="100" value="80">
+            <output id="vol-master-out">80%</output>
+          </label>
+          <label class="setting-row">
+            <span>Ambience &amp; Music</span>
+            <input type="range" id="vol-music" min="0" max="100" value="65">
+            <output id="vol-music-out">65%</output>
+          </label>
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input type="range" id="vol-sfx" min="0" max="100" value="85">
+            <output id="vol-sfx-out">85%</output>
+          </label>
+          <label class="setting-check">
+            <input type="checkbox" id="chk-mute">
+            <span>Mute All Audio</span>
+          </label>
+          <label class="setting-check">
+            <input type="checkbox" id="chk-reduced-fx">
+            <span>Reduced Screen Shake &amp; Distortion FX</span>
+          </label>
+        </div>
+        <div class="dialog-actions">
+          <form method="dialog">
+            <button type="submit" value="close" class="btn btn-primary" autofocus>Save &amp; Close</button>
+          </form>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Pause Dialog -->
+    <dialog id="dialog-pause" aria-labelledby="pause-title">
+      <div class="dialog-frame">
+        <h1 id="pause-title">Simulation Paused</h1>
+        <p class="dialog-copy" id="pause-sector-info">Sector 1 – The Abyssal Entry</p>
+        <div class="dialog-stack">
+          <button type="button" id="btn-resume" class="btn btn-primary" autofocus>Resume Mission</button>
+          <button type="button" id="btn-restart" class="btn btn-secondary">Restart Sector</button>
+          <button type="button" id="btn-pause-settings" class="btn btn-secondary">Audio &amp; Settings</button>
+          <button type="button" id="btn-pause-howto" class="btn btn-secondary">Pilot Manual</button>
+          <button type="button" id="btn-quit-menu" class="btn btn-ghost">Return to Main Menu</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Level Complete Dialog -->
+    <dialog id="dialog-complete" aria-labelledby="complete-title">
+      <div class="dialog-frame">
+        <span class="badge badge-teal">SECTOR STABILIZED</span>
+        <h1 id="complete-title">Research Relay Online</h1>
+        <p id="complete-desc" class="dialog-copy"></p>
+        <div class="stats-summary" id="complete-stats"></div>
+        <div class="dialog-actions">
+          <button type="button" id="btn-complete-retry" class="btn btn-secondary">Replay Sector</button>
+          <button type="button" id="btn-next-level" class="btn btn-primary" autofocus>Next Sector →</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Game Over Dialog -->
+    <dialog id="dialog-gameover" aria-labelledby="gameover-title">
+      <div class="dialog-frame">
+        <span class="badge badge-danger">CRITICAL FAILURE</span>
+        <h1 id="gameover-title">Hull Breached</h1>
+        <p id="gameover-reason" class="dialog-copy">Extreme hydrostatic pressure overwhelmed the submersible.</p>
+        <div class="dialog-actions">
+          <button type="button" id="btn-gameover-menu" class="btn btn-secondary">Main Menu</button>
+          <button type="button" id="btn-gameover-retry" class="btn btn-primary" autofocus>Retry Sector</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Final Victory Dialog -->
+    <dialog id="dialog-victory" aria-labelledby="victory-title">
+      <div class="dialog-frame dialog-wide">
+        <span class="badge badge-gold">NETWORK RESTORED</span>
+        <h1 id="victory-title">The Nautilus System Awakens</h1>
+        <p class="dialog-copy">
+          All four deep-sea sectors are synchronized. Parallel particle beams stabilize the abyssal thermal vents,
+          crushing depth anomalies have subsided, and the ancient Nautilus research network shines across the ocean floor.
+        </p>
+        <div class="stats-summary" id="victory-stats"></div>
+        <div class="dialog-actions">
+          <button type="button" id="btn-victory-menu" class="btn btn-secondary">Main Menu</button>
+          <button type="button" id="btn-victory-replay" class="btn btn-primary" autofocus>Play Again from Sector 1</button>
+        </div>
+      </div>
+    </dialog>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

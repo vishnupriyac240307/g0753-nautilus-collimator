@@ -1,0 +1,871 @@
+import { LEVEL_METADATA, createLevel } from './levels.js';
+import { clamp, stepVehiclePhysics, solveParticleBeams } from './physics.js';
+import { GameRenderer } from './renderer.js';
+import { SoundEngine } from './audio.js';
+
+const STORAGE_KEY = 'g0753_nautilus_collimator_v1';
+
+const TUTORIAL_STEPS = [
+  {
+    tag: 'TRAINING 1/5',
+    title: 'Horizontal Propulsion',
+    desc: 'Press A / D or Left / Right Arrow to pilot the Nautilus forward and backward.'
+  },
+  {
+    tag: 'TRAINING 2/5',
+    title: 'Vertical Navigation',
+    desc: 'Press W / Up Arrow to ascend and S / Down Arrow to dive.'
+  },
+  {
+    tag: 'TRAINING 3/5',
+    title: 'Ballast Chamber Trim',
+    desc: 'Press Q (Left Chamber) and E (Right Chamber) to adjust vehicle buoyancy and tilt.'
+  },
+  {
+    tag: 'TRAINING 4/5',
+    title: 'Particle Beam & Relay Activation',
+    desc: 'Aim your Mouse at RELAY A above and hold Space to energize Emitter 1.'
+  },
+  {
+    tag: 'TRAINING 5/5',
+    title: 'Collimator Narrowing & Alignment',
+    desc: 'Fly inside NODE A1 (dashed ring) and press Q & E until Width <= 14 px to lock GATE APERTURE.'
+  }
+];
+
+export class GameEngine {
+  constructor() {
+    this.appEl = document.getElementById('app');
+    this.canvas = document.getElementById('game-canvas');
+    this.fxOverlay = document.getElementById('fx-overlay');
+    this.hudOverlay = document.getElementById('hud-overlay');
+
+    this.renderer = new GameRenderer(this.canvas);
+    this.sound = new SoundEngine();
+
+    this.screen = 'menu'; // menu | intro | playing | paused | level_complete | game_over | cinematic | victory
+    this.currentLevelId = 1;
+    this.completedLevels = new Set();
+    this.reducedFx = false;
+
+    this.state = null;
+    this.lastTime = 0;
+    this.rafId = null;
+
+    this.input = {
+      up: false,
+      down: false,
+      left: false,
+      right: false,
+      beam: false,
+      mouseX: 0,
+      mouseY: 0,
+      mouseWorldX: 0,
+      mouseWorldY: 0,
+      hasMouseMoved: false
+    };
+
+    this.tutorial = {
+      active: false,
+      skipped: false,
+      step: 0,
+      movedLeft: false,
+      movedRight: false,
+      movedUp: false,
+      movedDown: false,
+      usedQ: false,
+      usedE: false
+    };
+
+    this._cacheDom();
+    this._loadProgress();
+    this._bindUI();
+    this._bindInputs();
+    this._handleResize();
+
+    window.addEventListener('resize', () => this._handleResize());
+    this.rafId = requestAnimationFrame((ts) => this._loop(ts));
+  }
+
+  _cacheDom() {
+    this.dom = {
+      // HUD
+      levelBadge: document.getElementById('hud-level-badge'),
+      levelName: document.getElementById('hud-level-name'),
+      objective: document.getElementById('hud-objective'),
+      healthVal: document.getElementById('hud-health-val'),
+      healthBar: document.getElementById('hud-health-bar'),
+      energyVal: document.getElementById('hud-energy-val'),
+      energyBar: document.getElementById('hud-energy-bar'),
+      depthVal: document.getElementById('hud-depth-val'),
+      pressureVal: document.getElementById('hud-pressure-val'),
+      tempVal: document.getElementById('hud-temp-val'),
+      tempPhase: document.getElementById('hud-temp-phase'),
+      manifoldMode: document.getElementById('hud-manifold-mode'),
+      ballastLPct: document.getElementById('hud-ballast-l-pct'),
+      ballastRPct: document.getElementById('hud-ballast-r-pct'),
+      ballastLPips: document.getElementById('hud-ballast-l-pips').children,
+      ballastRPips: document.getElementById('hud-ballast-r-pips').children,
+      beamStatus: document.getElementById('hud-beam-status'),
+      beamWidth: document.getElementById('hud-beam-width'),
+      targetsVal: document.getElementById('hud-targets-val'),
+      alignBar: document.getElementById('hud-align-bar'),
+      alertStrip: document.getElementById('hud-alert'),
+
+      // Tutorial
+      tutBanner: document.getElementById('tutorial-banner'),
+      tutTag: document.getElementById('tutorial-step-tag'),
+      tutTitle: document.getElementById('tutorial-title'),
+      tutDesc: document.getElementById('tutorial-desc'),
+
+      // Dialogs
+      dlgIntro: document.getElementById('dialog-intro'),
+      dlgLevels: document.getElementById('dialog-levels'),
+      dlgHowto: document.getElementById('dialog-howto'),
+      dlgSettings: document.getElementById('dialog-settings'),
+      dlgPause: document.getElementById('dialog-pause'),
+      dlgComplete: document.getElementById('dialog-complete'),
+      dlgGameover: document.getElementById('dialog-gameover'),
+      dlgVictory: document.getElementById('dialog-victory'),
+
+      // Intro fields
+      introSector: document.getElementById('intro-sector'),
+      introTitle: document.getElementById('intro-title'),
+      introDifficulty: document.getElementById('intro-difficulty'),
+      introBrief: document.getElementById('intro-brief'),
+      introObjectives: document.getElementById('intro-objectives'),
+
+      // Levels grid & stats
+      levelsGrid: document.getElementById('levels-grid'),
+      completeDesc: document.getElementById('complete-desc'),
+      completeStats: document.getElementById('complete-stats'),
+      gameoverReason: document.getElementById('gameover-reason'),
+      victoryStats: document.getElementById('victory-stats'),
+      pauseInfo: document.getElementById('pause-sector-info'),
+
+      // Settings controls
+      volMaster: document.getElementById('vol-master'),
+      volMasterOut: document.getElementById('vol-master-out'),
+      volMusic: document.getElementById('vol-music'),
+      volMusicOut: document.getElementById('vol-music-out'),
+      volSfx: document.getElementById('vol-sfx'),
+      volSfxOut: document.getElementById('vol-sfx-out'),
+      chkMute: document.getElementById('chk-mute'),
+      chkReducedFx: document.getElementById('chk-reduced-fx'),
+      btnMenuMute: document.getElementById('btn-menu-mute'),
+      btnHudMute: document.getElementById('btn-hud-mute')
+    };
+  }
+
+  _loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (Array.isArray(saved.completedLevels)) {
+        this.completedLevels = new Set(saved.completedLevels);
+      }
+      if (saved.audio) {
+        this.sound.setSettings(saved.audio);
+        this.dom.volMaster.value = Math.round(saved.audio.masterVol * 100);
+        this.dom.volMusic.value = Math.round(saved.audio.musicVol * 100);
+        this.dom.volSfx.value = Math.round(saved.audio.sfxVol * 100);
+        this.dom.chkMute.checked = Boolean(saved.audio.muted);
+      }
+      if (typeof saved.reducedFx === 'boolean') {
+        this.reducedFx = saved.reducedFx;
+        this.dom.chkReducedFx.checked = saved.reducedFx;
+      }
+      this._syncAudioLabels();
+    } catch {
+      // Ignore corrupt storage
+    }
+  }
+
+  _saveProgress() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          completedLevels: [...this.completedLevels],
+          reducedFx: this.reducedFx,
+          audio: {
+            masterVol: this.sound.masterVol,
+            musicVol: this.sound.musicVol,
+            sfxVol: this.sound.sfxVol,
+            muted: this.sound.muted
+          }
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  _syncAudioLabels() {
+    this.dom.volMasterOut.textContent = `${this.dom.volMaster.value}%`;
+    this.dom.volMusicOut.textContent = `${this.dom.volMusic.value}%`;
+    this.dom.volSfxOut.textContent = `${this.dom.volSfx.value}%`;
+    const muted = this.sound.muted;
+    this.dom.btnMenuMute.textContent = muted ? 'Audio: Muted' : 'Audio: Active';
+    this.dom.btnMenuMute.setAttribute('aria-pressed', String(muted));
+    this.dom.btnHudMute.textContent = muted ? '🔇' : '🔊';
+    this.dom.btnHudMute.setAttribute('aria-pressed', String(muted));
+  }
+
+  _bindUI() {
+    document.getElementById('btn-play').addEventListener('click', () => {
+      this.sound.ensureContext();
+      this.startLevel(1, true);
+    });
+
+    document.getElementById('btn-levels').addEventListener('click', () => {
+      this.sound.ensureContext();
+      this._renderLevelsGrid();
+      this.dom.dlgLevels.showModal();
+    });
+
+    document.getElementById('btn-howto').addEventListener('click', () => {
+      this.sound.ensureContext();
+      this.dom.dlgHowto.showModal();
+    });
+
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      this.sound.ensureContext();
+      this.dom.dlgSettings.showModal();
+    });
+
+    document.getElementById('btn-intro-start').addEventListener('click', () => {
+      this.sound.ensureContext();
+      this.dom.dlgIntro.close();
+      this._setScreen('playing');
+    });
+
+    document.getElementById('btn-hud-pause').addEventListener('click', () => this.togglePause());
+    document.getElementById('btn-skip-tutorial').addEventListener('click', () => {
+      this.tutorial.skipped = true;
+      this.tutorial.active = false;
+      this.dom.tutBanner.hidden = true;
+    });
+
+    document.getElementById('btn-resume').addEventListener('click', () => {
+      this.dom.dlgPause.close();
+      this._setScreen('playing');
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      this.dom.dlgPause.close();
+      this.startLevel(this.currentLevelId, false);
+    });
+
+    document.getElementById('btn-pause-settings').addEventListener('click', () => {
+      this.dom.dlgSettings.showModal();
+    });
+
+    document.getElementById('btn-pause-howto').addEventListener('click', () => {
+      this.dom.dlgHowto.showModal();
+    });
+
+    document.getElementById('btn-quit-menu').addEventListener('click', () => {
+      this.dom.dlgPause.close();
+      this.returnToMenu();
+    });
+
+    // If user closes pause dialog with Esc natively, resume play
+    this.dom.dlgPause.addEventListener('cancel', () => {
+      if (this.screen === 'paused') {
+        this._setScreen('playing');
+      }
+    });
+
+    document.getElementById('btn-complete-retry').addEventListener('click', () => {
+      this.dom.dlgComplete.close();
+      this.startLevel(this.currentLevelId, false);
+    });
+
+    document.getElementById('btn-next-level').addEventListener('click', () => {
+      this.dom.dlgComplete.close();
+      const next = Math.min(4, this.currentLevelId + 1);
+      this.startLevel(next, true);
+    });
+
+    document.getElementById('btn-gameover-retry').addEventListener('click', () => {
+      this.dom.dlgGameover.close();
+      this.startLevel(this.currentLevelId, false);
+    });
+
+    document.getElementById('btn-gameover-menu').addEventListener('click', () => {
+      this.dom.dlgGameover.close();
+      this.returnToMenu();
+    });
+
+    document.getElementById('btn-victory-menu').addEventListener('click', () => {
+      this.dom.dlgVictory.close();
+      this.returnToMenu();
+    });
+
+    document.getElementById('btn-victory-replay').addEventListener('click', () => {
+      this.dom.dlgVictory.close();
+      this.startLevel(1, true);
+    });
+
+    // Audio settings bindings
+    const updateAudio = () => {
+      this.sound.ensureContext();
+      this.sound.setSettings({
+        masterVol: Number(this.dom.volMaster.value) / 100,
+        musicVol: Number(this.dom.volMusic.value) / 100,
+        sfxVol: Number(this.dom.volSfx.value) / 100,
+        muted: this.dom.chkMute.checked
+      });
+      this._syncAudioLabels();
+      this._saveProgress();
+    };
+
+    this.dom.volMaster.addEventListener('input', updateAudio);
+    this.dom.volMusic.addEventListener('input', updateAudio);
+    this.dom.volSfx.addEventListener('input', updateAudio);
+    this.dom.chkMute.addEventListener('change', updateAudio);
+
+    const toggleMute = () => {
+      this.sound.ensureContext();
+      this.dom.chkMute.checked = !this.sound.muted;
+      updateAudio();
+    };
+    this.dom.btnMenuMute.addEventListener('click', toggleMute);
+    this.dom.btnHudMute.addEventListener('click', toggleMute);
+
+    this.dom.chkReducedFx.addEventListener('change', () => {
+      this.reducedFx = this.dom.chkReducedFx.checked;
+      if (this.state) this.state.reducedFx = this.reducedFx;
+      this._saveProgress();
+    });
+  }
+
+  _bindInputs() {
+    window.addEventListener('keydown', (e) => {
+      const code = e.code;
+
+      if (code === 'Escape') {
+        if (this.screen === 'playing') {
+          e.preventDefault();
+          this.togglePause();
+        }
+        return;
+      }
+
+      if (this.screen !== 'playing') return;
+
+      if (code === 'KeyW' || code === 'ArrowUp') {
+        this.input.up = true;
+        this.tutorial.movedUp = true;
+      } else if (code === 'KeyS' || code === 'ArrowDown') {
+        this.input.down = true;
+        this.tutorial.movedDown = true;
+      } else if (code === 'KeyA' || code === 'ArrowLeft') {
+        this.input.left = true;
+        this.tutorial.movedLeft = true;
+      } else if (code === 'KeyD' || code === 'ArrowRight') {
+        this.input.right = true;
+        this.tutorial.movedRight = true;
+      } else if (code === 'Space') {
+        e.preventDefault();
+        this.input.beam = true;
+      } else if (code === 'KeyQ' && !e.repeat) {
+        this._adjustBallast('left', e.shiftKey ? -1 : 1);
+      } else if (code === 'KeyE' && !e.repeat) {
+        this._adjustBallast('right', e.shiftKey ? -1 : 1);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const code = e.code;
+      if (code === 'KeyW' || code === 'ArrowUp') this.input.up = false;
+      else if (code === 'KeyS' || code === 'ArrowDown') this.input.down = false;
+      else if (code === 'KeyA' || code === 'ArrowLeft') this.input.left = false;
+      else if (code === 'KeyD' || code === 'ArrowRight') this.input.right = false;
+      else if (code === 'Space') this.input.beam = false;
+    });
+
+    this.canvas.addEventListener('mousemove', (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      this.input.mouseX = e.clientX - rect.left;
+      this.input.mouseY = e.clientY - rect.top;
+      this.input.hasMouseMoved = true;
+    });
+
+    window.addEventListener('blur', () => {
+      this.input.up = false;
+      this.input.down = false;
+      this.input.left = false;
+      this.input.right = false;
+      this.input.beam = false;
+    });
+  }
+
+  _adjustBallast(side, dir) {
+    if (!this.state) return;
+    this.sound.ensureContext();
+    const target = this.state.coupledNode;
+
+    if (target) {
+      if (side === 'left') {
+        target.leftChamber = (target.leftChamber + dir + 4) % 4;
+        this.sound.playBallast(target.leftChamber);
+      } else {
+        target.rightChamber = (target.rightChamber + dir + 4) % 4;
+        this.sound.playBallast(target.rightChamber);
+      }
+    } else {
+      if (side === 'left') {
+        this.state.sub.leftBallast = (this.state.sub.leftBallast + dir + 4) % 4;
+        this.tutorial.usedQ = true;
+        this.sound.playBallast(this.state.sub.leftBallast);
+      } else {
+        this.state.sub.rightBallast = (this.state.sub.rightBallast + dir + 4) % 4;
+        this.tutorial.usedE = true;
+        this.sound.playBallast(this.state.sub.rightBallast);
+      }
+    }
+  }
+
+  _renderLevelsGrid() {
+    const cards = LEVEL_METADATA.map((meta) => {
+      const card = document.createElement('article');
+      const done = this.completedLevels.has(meta.id);
+      card.className = `level-card${done ? ' completed' : ''}`;
+
+      const head = document.createElement('div');
+      const badge = document.createElement('span');
+      badge.className = `badge ${done ? 'badge-teal' : 'badge-cyan'}`;
+      badge.textContent = done ? `${meta.code} • CLEARED` : meta.code;
+
+      const title = document.createElement('h2');
+      title.textContent = meta.name;
+
+      const diff = document.createElement('p');
+      diff.textContent = `Difficulty: ${meta.difficulty} — ${meta.summary}`;
+
+      head.append(badge, title, diff);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-primary btn-sm';
+      btn.textContent = `Deploy to Sector 0${meta.id}`;
+      btn.addEventListener('click', () => {
+        this.dom.dlgLevels.close();
+        this.startLevel(meta.id, true);
+      });
+
+      card.append(head, btn);
+      return card;
+    });
+
+    this.dom.levelsGrid.replaceChildren(...cards);
+  }
+
+  _setScreen(newScreen) {
+    this.screen = newScreen;
+    this.appEl.dataset.screen = newScreen;
+    const showHud = newScreen === 'playing' || newScreen === 'paused' || newScreen === 'intro';
+    this.hudOverlay.hidden = !showHud;
+  }
+
+  returnToMenu() {
+    this.sound.updateContinuous({ active: false });
+    this.fxOverlay.className = 'fx-overlay';
+    this.dom.tutBanner.hidden = true;
+    this._setScreen('menu');
+  }
+
+  startLevel(levelId, showIntro = true) {
+    this.sound.ensureContext();
+    this.currentLevelId = levelId;
+    const level = createLevel(levelId);
+
+    this.input.up = false;
+    this.input.down = false;
+    this.input.left = false;
+    this.input.right = false;
+    this.input.beam = false;
+
+    this.state = {
+      level,
+      time: 0,
+      elapsed: 0,
+      shake: 0,
+      reducedFx: this.reducedFx,
+      input: this.input,
+      coupledNode: null,
+      ambientTemp: { tempC: level.baseTempC, shift: 0, phase: 'NOMINAL' },
+      beamSegments: [],
+      hudBeamWidth: 18,
+      hudAlignProgress: 0,
+      subBeamWidth: 18,
+      cinematicActive: false,
+      cinematicProgress: 0,
+      camera: {
+        x: clamp(level.spawn.x - this.renderer.width * 0.5, 0, Math.max(0, level.width - this.renderer.width)),
+        y: clamp(level.spawn.y - this.renderer.height * 0.5, 0, Math.max(0, level.height - this.renderer.height))
+      },
+      sub: {
+        x: level.spawn.x,
+        y: level.spawn.y,
+        vx: 0,
+        vy: 0,
+        radius: 23,
+        angle: 0,
+        facing: 1,
+        aimAngle: 0,
+        leftBallast: 1,
+        rightBallast: 1,
+        health: 100,
+        energy: 100,
+        beamActive: false,
+        overheated: false,
+        inCurrent: false,
+        nearVent: false,
+        inSafeZone: false,
+        pressureDanger: false,
+        depthMeters: level.baseDepth,
+        pressureMPa: +(level.baseDepth * 0.0101).toFixed(2),
+        localTempC: level.baseTempC,
+        damageFlash: 0
+      },
+      events: {
+        beamToggle: (on) => this.sound.playBeamToggle(on),
+        collision: (str) => this.sound.playCollision(str),
+        powerNodeRestored: (pnode) => {
+          this.sound.playPowerNodeRestore();
+          this.renderer.spawnSpark(pnode.x, pnode.y, '#18ffd6', 16);
+        },
+        targetLocked: (target) => {
+          this.sound.playCollimatorAlign();
+          this.renderer.spawnSpark(target.x, target.y, '#18ffd6', 22);
+        }
+      }
+    };
+
+    // Level 1 interactive tutorial
+    if (levelId === 1 && !this.tutorial.skipped) {
+      this.tutorial.active = true;
+      this.tutorial.step = 0;
+      this.tutorial.movedLeft = false;
+      this.tutorial.movedRight = false;
+      this.tutorial.movedUp = false;
+      this.tutorial.movedDown = false;
+      this.tutorial.usedQ = false;
+      this.tutorial.usedE = false;
+      this._renderTutorialBanner();
+    } else {
+      this.tutorial.active = false;
+      this.dom.tutBanner.hidden = true;
+    }
+
+    this._syncHUD();
+
+    if (showIntro) {
+      this._setScreen('intro');
+      this.dom.introSector.textContent = level.code;
+      this.dom.introTitle.textContent = level.name;
+      this.dom.introDifficulty.textContent = `Difficulty: ${level.difficulty}`;
+      this.dom.introBrief.textContent = level.summary;
+      const items = level.objectives.map((obj) => {
+        const li = document.createElement('li');
+        li.textContent = obj;
+        return li;
+      });
+      this.dom.introObjectives.replaceChildren(...items);
+      this.dom.dlgIntro.showModal();
+    } else {
+      this._setScreen('playing');
+    }
+  }
+
+  togglePause() {
+    if (this.screen === 'playing') {
+      this._setScreen('paused');
+      this.sound.updateContinuous({ active: false });
+      this.dom.pauseInfo.textContent = `${this.state.level.code} – ${this.state.level.name}`;
+      this.dom.dlgPause.showModal();
+    } else if (this.screen === 'paused') {
+      this.dom.dlgPause.close();
+      this._setScreen('playing');
+    }
+  }
+
+  _renderTutorialBanner() {
+    if (!this.tutorial.active || this.tutorial.step >= TUTORIAL_STEPS.length) {
+      this.dom.tutBanner.hidden = true;
+      return;
+    }
+    const stepData = TUTORIAL_STEPS[this.tutorial.step];
+    this.dom.tutBanner.hidden = false;
+    this.dom.tutTag.textContent = stepData.tag;
+    this.dom.tutTitle.textContent = stepData.title;
+    this.dom.tutDesc.textContent = stepData.desc;
+  }
+
+  _updateTutorial() {
+    if (!this.tutorial.active || !this.state) return;
+    const { level } = this.state;
+    const s = this.tutorial.step;
+
+    if (s === 0 && this.tutorial.movedLeft && this.tutorial.movedRight) {
+      this.tutorial.step = 1;
+      this._renderTutorialBanner();
+    } else if (s === 1 && this.tutorial.movedUp && this.tutorial.movedDown) {
+      this.tutorial.step = 2;
+      this._renderTutorialBanner();
+    } else if (s === 2 && this.tutorial.usedQ && this.tutorial.usedE) {
+      this.tutorial.step = 3;
+      this._renderTutorialBanner();
+    } else if (s === 3 && level.powerNodes[0]?.activated) {
+      this.tutorial.step = 4;
+      this._renderTutorialBanner();
+    } else if (s === 4 && level.targets[0]?.locked) {
+      this.tutorial.active = false;
+      this.dom.tutBanner.hidden = true;
+    }
+  }
+
+  _syncHUD() {
+    if (!this.state) return;
+    const { sub, level, coupledNode, ambientTemp } = this.state;
+    const lockedCount = level.targets.filter((t) => t.locked).length;
+    const totalTargets = level.targets.length;
+
+    this.dom.levelBadge.textContent = level.code;
+    this.dom.levelName.textContent = level.name;
+
+    if (lockedCount < totalTargets) {
+      const pendingPowers = level.powerNodes.filter((p) => !p.activated).length;
+      this.dom.objective.textContent =
+        pendingPowers > 0
+          ? `Restore ${pendingPowers} offline Power Node(s) and lock ${totalTargets - lockedCount} remaining Target Aperture(s).`
+          : `Align & narrow collimator beams into ${totalTargets - lockedCount} remaining Target Aperture(s).`;
+    } else if (level.exitZone) {
+      this.dom.objective.textContent = `All apertures synchronized! Pilot submersible to ${level.exitZone.label}.`;
+    } else {
+      this.dom.objective.textContent = 'Nautilus Core energizing...';
+    }
+
+    const hp = Math.round(sub.health);
+    const en = Math.round(sub.energy);
+    this.dom.healthVal.textContent = `${hp}%`;
+    this.dom.healthBar.style.setProperty('--pct', `${hp}%`);
+    this.dom.healthBar.classList.toggle('low', hp < 35);
+
+    this.dom.energyVal.textContent = `${en}%`;
+    this.dom.energyBar.style.setProperty('--pct', `${en}%`);
+
+    this.dom.depthVal.textContent = `${sub.depthMeters.toLocaleString()} m`;
+    this.dom.pressureVal.textContent = `${sub.pressureMPa.toFixed(1)} MPa`;
+    this.dom.tempVal.textContent = `${sub.localTempC.toFixed(1)} °C`;
+    this.dom.tempPhase.textContent = sub.nearVent ? 'THERMAL VENT' : ambientTemp.phase;
+    this.dom.tempPhase.className = 'temp-pill';
+    if (sub.nearVent || ambientTemp.phase === 'HOT EXPANSION') this.dom.tempPhase.classList.add('hot');
+    else if (ambientTemp.phase === 'COLD CONTRACTION') this.dom.tempPhase.classList.add('cold');
+
+    // Ballast display (coupled node or sub)
+    let valL = sub.leftBallast;
+    let valR = sub.rightBallast;
+    let hotL = false;
+    let hotR = false;
+    if (coupledNode) {
+      this.dom.manifoldMode.textContent = `MANIFOLD: ${coupledNode.label}`;
+      this.dom.manifoldMode.className = 'badge badge-cyan';
+      valL = coupledNode.leftChamber;
+      valR = coupledNode.rightChamber;
+      hotL = (coupledNode.optics?.thermalL || 0) > 0.35;
+      hotR = (coupledNode.optics?.thermalR || 0) > 0.35;
+    } else {
+      this.dom.manifoldMode.textContent = 'SUB BALLAST TRIM';
+      this.dom.manifoldMode.className = 'badge badge-teal';
+    }
+
+    this.dom.ballastLPct.textContent = `${Math.round((valL / 3) * 100)}%`;
+    this.dom.ballastRPct.textContent = `${Math.round((valR / 3) * 100)}%`;
+
+    for (let i = 0; i < 3; i++) {
+      this.dom.ballastLPips[i].className = i < valL ? (hotL ? 'thermal-hot' : 'active') : '';
+      this.dom.ballastRPips[i].className = i < valR ? (hotR ? 'thermal-hot' : 'active') : '';
+    }
+
+    // Beam & Alignment
+    const shownWidth = coupledNode?.optics ? coupledNode.optics.outWidth : this.state.hudBeamWidth;
+    this.dom.beamWidth.textContent = `${shownWidth.toFixed(1)} px`;
+    this.dom.targetsVal.textContent = `${lockedCount} / ${totalTargets}`;
+    this.dom.alignBar.style.setProperty('--pct', `${Math.round(this.state.hudAlignProgress * 100)}%`);
+
+    if (sub.overheated) {
+      this.dom.beamStatus.textContent = 'RECHARGING';
+      this.dom.beamStatus.className = 'badge badge-danger';
+    } else if (sub.beamActive) {
+      this.dom.beamStatus.textContent = 'EMITTING';
+      this.dom.beamStatus.className = 'badge badge-teal';
+    } else {
+      this.dom.beamStatus.textContent = 'STANDBY [SPACE]';
+      this.dom.beamStatus.className = 'badge badge-amber';
+    }
+
+    // Pressure alert & vignette
+    this.dom.alertStrip.hidden = !sub.pressureDanger && sub.health >= 25;
+    if (sub.pressureDanger) {
+      this.dom.alertStrip.textContent = 'PRESSURE WARNING: CRUSHING DEPTH GRADIENT';
+    } else if (sub.health < 25) {
+      this.dom.alertStrip.textContent = 'CRITICAL HULL INTEGRITY — SEEK SAFE ZONE';
+    }
+
+    this.fxOverlay.classList.toggle('danger-pressure', sub.pressureDanger);
+    this.fxOverlay.classList.toggle('damage-flash', sub.damageFlash > 0.08);
+    this.fxOverlay.classList.toggle('thermal-glow', sub.nearVent);
+  }
+
+  _handleResize() {
+    this.renderer.resize();
+  }
+
+  _loop(ts) {
+    if (!this.lastTime) this.lastTime = ts;
+    const dt = Math.min(0.05, (ts - this.lastTime) / 1000);
+    this.lastTime = ts;
+
+    if (this.screen === 'menu') {
+      this.renderer.renderMenuBackdrop(ts / 1000);
+    } else if (this.state) {
+      if (this.screen === 'playing') {
+        this.state.time += dt;
+        this.state.elapsed += dt;
+        this.state.shake = Math.max(0, this.state.shake - 18 * dt);
+
+        // Update world mouse coords
+        this.input.mouseWorldX = this.input.mouseX + this.state.camera.x;
+        this.input.mouseWorldY = this.input.mouseY + this.state.camera.y;
+
+        stepVehiclePhysics(this.state, this.input, dt);
+        solveParticleBeams(this.state, dt);
+        this.renderer.updateFX(dt, this.state);
+        this._updateCamera(dt);
+        this._updateTutorial();
+        this._syncHUD();
+
+        const spdRatio = Math.hypot(this.state.sub.vx, this.state.sub.vy) / 300;
+        this.sound.updateContinuous({
+          active: true,
+          speedRatio: spdRatio,
+          beamActive: this.state.sub.beamActive,
+          beamWidth: this.state.subBeamWidth,
+          pressureDanger: this.state.sub.pressureDanger,
+          nearVent: this.state.sub.nearVent,
+          nowMs: ts
+        });
+
+        this._checkOutcomes();
+      } else if (this.screen === 'cinematic') {
+        this.state.time += dt;
+        this.state.cinematicProgress += dt / 3.6;
+        this.renderer.updateFX(dt, this.state);
+        const core = this.state.level.coreCenter;
+        const targetCamX = clamp(core.x - this.renderer.width * 0.5, 0, Math.max(0, this.state.level.width - this.renderer.width));
+        const targetCamY = clamp(core.y - this.renderer.height * 0.5, 0, Math.max(0, this.state.level.height - this.renderer.height));
+        this.state.camera.x += (targetCamX - this.state.camera.x) * 3 * dt;
+        this.state.camera.y += (targetCamY - this.state.camera.y) * 3 * dt;
+
+        if (this.state.cinematicProgress >= 1) {
+          this.completedLevels.add(4);
+          this._saveProgress();
+          this._setScreen('victory');
+          this._showVictoryDialog();
+        }
+      }
+
+      this.renderer.renderGame(this.state);
+    }
+
+    this.rafId = requestAnimationFrame((next) => this._loop(next));
+  }
+
+  _updateCamera(dt) {
+    const { sub, level, camera } = this.state;
+    const viewW = this.renderer.width;
+    const viewH = this.renderer.height;
+    const targetX = clamp(sub.x - viewW * 0.5, 0, Math.max(0, level.width - viewW));
+    const targetY = clamp(sub.y - viewH * 0.5, 0, Math.max(0, level.height - viewH));
+    camera.x += (targetX - camera.x) * Math.min(1, 6.5 * dt);
+    camera.y += (targetY - camera.y) * Math.min(1, 6.5 * dt);
+  }
+
+  _checkOutcomes() {
+    const { sub, level } = this.state;
+    if (sub.health <= 0) {
+      this.sound.updateContinuous({ active: false });
+      this._setScreen('game_over');
+      this.dom.gameoverReason.textContent = sub.pressureDanger
+        ? 'A crushing depth gradient fractured the submersible pressure hull.'
+        : 'Hull integrity dropped to zero from collision and thermal stress.';
+      this.dom.dlgGameover.showModal();
+      return;
+    }
+
+    const allLocked = level.targets.every((t) => t.locked);
+    if (!allLocked) return;
+
+    if (level.id === 4) {
+      // Trigger Level 4 awakening cinematic!
+      this.sound.updateContinuous({ active: false });
+      this.sound.playVictoryFanfare();
+      this.state.cinematicActive = true;
+      this.state.cinematicProgress = 0;
+      this._setScreen('cinematic');
+      return;
+    }
+
+    if (level.exitZone) {
+      const d = Math.hypot(sub.x - level.exitZone.x, sub.y - level.exitZone.y);
+      if (d <= level.exitZone.radius + sub.radius * 0.55) {
+        this.sound.updateContinuous({ active: false });
+        this.sound.playLevelComplete();
+        this.completedLevels.add(level.id);
+        this._saveProgress();
+        this._setScreen('level_complete');
+        this._showCompleteDialog();
+      }
+    }
+  }
+
+  _buildStatTiles(container) {
+    const { sub, elapsed, level } = this.state;
+    const secs = Math.round(elapsed);
+    const mins = Math.floor(secs / 60);
+    const rem = String(secs % 60).padStart(2, '0');
+    const stats = [
+      { label: 'TIME', val: `${mins}:${rem}` },
+      { label: 'HULL LEFT', val: `${Math.round(sub.health)}%` },
+      { label: 'APERTURES', val: `${level.targets.length}/${level.targets.length}` }
+    ];
+    const nodes = stats.map((st) => {
+      const div = document.createElement('div');
+      div.className = 'stat-tile';
+      const span = document.createElement('span');
+      span.textContent = st.label;
+      const strong = document.createElement('strong');
+      strong.textContent = st.val;
+      div.append(span, strong);
+      return div;
+    });
+    container.replaceChildren(...nodes);
+  }
+
+  _showCompleteDialog() {
+    const { level } = this.state;
+    this.dom.completeDesc.textContent = `${level.code} (${level.name}) collimators are synchronized and sealed.`;
+    this._buildStatTiles(this.dom.completeStats);
+    this.dom.dlgComplete.showModal();
+  }
+
+  _showVictoryDialog() {
+    this._buildStatTiles(this.dom.victoryStats);
+    this.dom.dlgVictory.showModal();
+  }
+}
