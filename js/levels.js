@@ -343,3 +343,133 @@ export function createLevel(levelId) {
       };
   }
 }
+
+/**
+ * Returns a progressive, state-aware hint for the player's current bottleneck.
+ */
+export function getLevelHint(level) {
+  const isActivated = (id) => level.powerNodes.find((p) => p.id === id)?.activated;
+  const isLocked = (id) => level.targets.find((t) => t.id === id)?.locked;
+
+  switch (level.id) {
+    case 1:
+      if (!isActivated('p1')) {
+        return {
+          title: 'Step 1: Power Up the Primary Emitter',
+          clue: 'Aim your Mouse cursor upward at RELAY A above the Launch Bay and hold Space until its ring charges to 100%.',
+          exactSolution: 'Exact Action: Aim at RELAY A and hold Space (~1s) to turn Emitter 1 online.'
+        };
+      }
+      if (!isLocked('t1')) {
+        return {
+          title: 'Step 2: Narrow the Beam at NODE A1',
+          clue: 'Hover inside NODE A1’s dashed ring and press Q and E equally to compress both chambers until Ray Width drops to 14 px or less.',
+          exactSolution: 'Exact Chambers: NODE A1 → Q:3, E:3 (or Q:2, E:2) to lock GATE APERTURE.'
+        };
+      }
+      if (!isLocked('t2')) {
+        return {
+          title: 'Step 3: Two-Node Deflection Chain',
+          clue: 'Pass through the opened bulkhead, dock at NODE B1 to angle the beam slightly downward (+14°) into NODE B2, then compress NODE B2 straight down into STATION CORE.',
+          exactSolution: 'Exact Chambers: NODE B1 → Q:3, E:2  |  NODE B2 → Q:3, E:3.'
+        };
+      }
+      return {
+        title: 'Final Step: Dock at Research Station',
+        clue: 'All apertures are synchronized! Pilot your submersible to the glowing RESEARCH STATION AIRLOCK at the bottom-right.',
+        exactSolution: 'Destination: Bottom-right Airlock (x:1680, y:610).'
+      };
+
+    case 2:
+      if (!isLocked('t1')) {
+        return {
+          title: 'Upper Corridor: Counter Vent Heat & Pulse',
+          clue: 'Shelter in SAFE ALCOVE until the pulsing Crush Zone goes dormant, push past the headwind current to UPPER NODE, and increase E compression to counter the hot vent below.',
+          exactSolution: 'Exact Chambers: UPPER NODE → Q:2, E:3 to lock HATCH LOCK.'
+        };
+      }
+      if (!isLocked('t2')) {
+        return {
+          title: 'Lower Corridor: Chain Through Sweeper',
+          clue: 'Drop through the opened hatch and wait in PRESSURE SHELTER while the sweeping Crush Zone passes. Link RELAY C2 (+14° down-right) into RELAY C3, then compress RELAY C3 down.',
+          exactSolution: 'Exact Chambers: RELAY C2 → Q:3, E:2  |  RELAY C3 → Q:3, E:3.'
+        };
+      }
+      return {
+        title: 'Exit Unlocked: Reach Corridor Airlock',
+        clue: 'Both corridor apertures are locked! Navigate past RELAY C3 to the CORRIDOR AIRLOCK on the far right.',
+        exactSolution: 'Destination: Far-right lower Airlock (x:2050, y:635).'
+      };
+
+    case 3:
+      if (!isActivated('p1')) {
+        return {
+          title: 'Upper West: Restore Power Node 1',
+          clue: 'Use SAFE ALCOVE 1 to avoid the pulsing Pressure Rift while resisting the downdraft, then aim at POWER NODE 1 and hold Space.',
+          exactSolution: 'Exact Action: Fire particle beam [Space] at POWER NODE 1 (upper-west).'
+        };
+      }
+      if (!isLocked('t1')) {
+        return {
+          title: 'Upper Trench: Redirect Beam Upward',
+          clue: 'Dock at TRENCH C1 and tilt the beam upward (-14°) into TRENCH C2, then compress TRENCH C2 horizontally into TRENCH GATE.',
+          exactSolution: 'Exact Chambers: TRENCH C1 → Q:2, E:3  |  TRENCH C2 → Q:3, E:3.'
+        };
+      }
+      if (!isActivated('p2')) {
+        return {
+          title: 'East Branch: Restore Power Node 2',
+          clue: 'Descend through the opened TRENCH GATE using SAFE ALCOVE 2, push through the shear current to the east wall, and charge POWER NODE 2 with Space.',
+          exactSolution: 'Exact Action: Fire particle beam [Space] at POWER NODE 2 (far east).'
+        };
+      }
+      if (!isLocked('t2')) {
+        return {
+          title: 'Lower Trench: Volcanic Thermal Compensation',
+          clue: 'Time the Abyssal Wave and link to TRENCH C3 (the vent below heats chamber E). Over-compress E to steer straight into TRENCH C4, then compress TRENCH C4 into WEST LOCK.',
+          exactSolution: 'Exact Chambers: TRENCH C3 → Q:2, E:3  |  TRENCH C4 → Q:3, E:3.'
+        };
+      }
+      if (!isLocked('t3')) {
+        return {
+          title: 'West Core: Align Relay Crown',
+          clue: 'Fly through WEST LOCK into SAFE ALCOVE 3 to dodge the Core Shear wave, then fully compress TRENCH C5 to fire straight up into RELAY CROWN.',
+          exactSolution: 'Exact Chambers: TRENCH C5 → Q:3, E:3.'
+        };
+      }
+      return {
+        title: 'Final Step: Reach Trench Relay Station',
+        clue: 'All three trench apertures are synchronized! Pilot west to the TRENCH RELAY STATION.',
+        exactSolution: 'Destination: Bottom-left Relay Station (x:240, y:920).'
+      };
+
+    case 4:
+    default:
+      if (!isActivated('p1') || !isLocked('t1')) {
+        return {
+          title: 'Stage 1A: Restore West Core Conduit',
+          clue: 'From WEST SHELTER, cross between sweeps of the West Crush Wave, charge WEST CONDUIT (bottom-left) with Space, then calibrate WEST C1 (heated from below) into WEST C2 and WEST CORE RING.',
+          exactSolution: 'Exact Chambers: Charge p1 → WEST C1: Q:2, E:3  |  WEST C2: Q:3, E:3.'
+        };
+      }
+      if (!isActivated('p2') || !isLocked('t2')) {
+        return {
+          title: 'Stage 1B: Restore East Core Conduit',
+          clue: 'From EAST SHELTER, cross the East Crush Wave, charge EAST CONDUIT (bottom-right) with Space, deflect EAST C1 down-left (-14°) into EAST C2, then angle EAST C2 up-left (+14°) into EAST CORE RING.',
+          exactSolution: 'Exact Chambers: Charge p2 → EAST C1: Q:2, E:3  |  EAST C2: Q:3, E:2.'
+        };
+      }
+      if (!isLocked('t3')) {
+        return {
+          title: 'Stage 2: Align Zenith Crown Aperture',
+          clue: 'Ascend through the opened center Zenith Gate into ZENITH ALCOVE. Wait for the Zenith Shear wave to pass, then fully compress CORE CROWN to withstand extreme thermal cycles and lock ZENITH APERTURE.',
+          exactSolution: 'Exact Chambers: CORE CROWN → Q:3, E:3.'
+        };
+      }
+      return {
+        title: 'Nautilus Core Synchronized',
+        clue: 'All three Core Apertures are locked! Witness the awakening of the Nautilus network.',
+        exactSolution: 'Core Restoration Sequence Active.'
+      };
+  }
+}

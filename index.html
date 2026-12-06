@@ -105,6 +105,9 @@
         </section>
 
         <div class="hud-controls-top">
+          <button type="button" id="btn-hud-hint" class="btn btn-secondary btn-sm" aria-expanded="false">
+            Hint [H]
+          </button>
           <button type="button" id="btn-hud-mute" class="btn btn-icon-only" title="Toggle Mute" aria-label="Toggle Mute" aria-pressed="false">
             🔊
           </button>
@@ -113,6 +116,20 @@
           </button>
         </div>
       </div>
+
+      <!-- Stage Hint Banner -->
+      <aside id="hint-banner" class="hint-banner" hidden aria-live="polite">
+        <div class="hint-tag" id="hint-stage-tag">STAGE CLUE</div>
+        <div class="hint-body">
+          <h2 id="hint-title" class="hint-title">Tactical Telemetry</h2>
+          <p id="hint-desc" class="hint-desc"></p>
+          <p id="hint-exact" class="hint-exact" hidden></p>
+        </div>
+        <div class="hint-actions">
+          <button type="button" id="btn-hint-exact" class="btn btn-secondary btn-sm">Show Settings</button>
+          <button type="button" id="btn-hint-close" class="btn btn-ghost btn-sm" aria-label="Dismiss Hint">✕</button>
+        </div>
+      </aside>
 
       <!-- Interactive Tutorial Banner (Level 1) -->
       <aside id="tutorial-banner" class="tutorial-banner" hidden aria-live="polite">
@@ -190,6 +207,7 @@
           <span><kbd>Q</kbd> <kbd>E</kbd> Ballast</span>
           <span><kbd>Space</kbd> Beam</span>
           <span><kbd>Mouse</kbd> Aim</span>
+          <span><kbd>H</kbd> Hint</span>
         </section>
       </div>
     </header>

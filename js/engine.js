@@ -1,4 +1,4 @@
-import { LEVEL_METADATA, createLevel } from './levels.js';
+import { LEVEL_METADATA, createLevel, getLevelHint } from './levels.js';
 import { clamp, stepVehiclePhysics, solveParticleBeams } from './physics.js';
 import { GameRenderer } from './renderer.js';
 import { SoundEngine } from './audio.js';
@@ -77,6 +77,12 @@ export class GameEngine {
       usedE: false
     };
 
+    this.hintState = {
+      open: false,
+      showExact: false,
+      lastTitle: ''
+    };
+
     this._cacheDom();
     this._loadProgress();
     this._bindUI();
@@ -112,11 +118,18 @@ export class GameEngine {
       alignBar: document.getElementById('hud-align-bar'),
       alertStrip: document.getElementById('hud-alert'),
 
-      // Tutorial
+      // Tutorial & Hints
       tutBanner: document.getElementById('tutorial-banner'),
       tutTag: document.getElementById('tutorial-step-tag'),
       tutTitle: document.getElementById('tutorial-title'),
       tutDesc: document.getElementById('tutorial-desc'),
+      btnHudHint: document.getElementById('btn-hud-hint'),
+      hintBanner: document.getElementById('hint-banner'),
+      hintTitle: document.getElementById('hint-title'),
+      hintDesc: document.getElementById('hint-desc'),
+      hintExact: document.getElementById('hint-exact'),
+      btnHintExact: document.getElementById('btn-hint-exact'),
+      btnHintClose: document.getElementById('btn-hint-close'),
 
       // Dialogs
       dlgIntro: document.getElementById('dialog-intro'),
@@ -241,6 +254,12 @@ export class GameEngine {
       this._setScreen('playing');
     });
 
+    this.dom.btnHudHint.addEventListener('click', () => this.toggleHint());
+    this.dom.btnHintExact.addEventListener('click', () => {
+      this.hintState.showExact = !this.hintState.showExact;
+      this._renderHintBanner();
+    });
+    this.dom.btnHintClose.addEventListener('click', () => this.toggleHint(false));
     document.getElementById('btn-hud-pause').addEventListener('click', () => this.togglePause());
     document.getElementById('btn-skip-tutorial').addEventListener('click', () => {
       this.tutorial.skipped = true;
@@ -375,6 +394,8 @@ export class GameEngine {
         this._adjustBallast('left', e.shiftKey ? -1 : 1);
       } else if (code === 'KeyE' && !e.repeat) {
         this._adjustBallast('right', e.shiftKey ? -1 : 1);
+      } else if (code === 'KeyH' && !e.repeat) {
+        this.toggleHint();
       }
     });
 
@@ -475,6 +496,7 @@ export class GameEngine {
     this.sound.updateContinuous({ active: false });
     this.fxOverlay.className = 'fx-overlay';
     this.dom.tutBanner.hidden = true;
+    this.toggleHint(false);
     this._setScreen('menu');
   }
 
@@ -538,15 +560,24 @@ export class GameEngine {
         powerNodeRestored: (pnode) => {
           this.sound.playPowerNodeRestore();
           this.renderer.spawnSpark(pnode.x, pnode.y, '#18ffd6', 16);
+          if (this.hintState.open) {
+            this.hintState.showExact = false;
+            this._renderHintBanner();
+          }
         },
         targetLocked: (target) => {
           this.sound.playCollimatorAlign();
           this.renderer.spawnSpark(target.x, target.y, '#18ffd6', 22);
+          if (this.hintState.open) {
+            this.hintState.showExact = false;
+            this._renderHintBanner();
+          }
         }
       }
     };
 
     // Level 1 interactive tutorial
+    this.toggleHint(false);
     if (levelId === 1 && !this.tutorial.skipped) {
       this.tutorial.active = true;
       this.tutorial.step = 0;
@@ -580,6 +611,33 @@ export class GameEngine {
     } else {
       this._setScreen('playing');
     }
+  }
+
+  toggleHint(force) {
+    if (!this.state) return;
+    const nextOpen = typeof force === 'boolean' ? force : !this.hintState.open;
+    this.hintState.open = nextOpen;
+    if (!nextOpen) this.hintState.showExact = false;
+    this.dom.btnHudHint.setAttribute('aria-expanded', String(nextOpen));
+    this._renderHintBanner();
+  }
+
+  _renderHintBanner() {
+    if (!this.hintState.open || !this.state) {
+      this.dom.hintBanner.hidden = true;
+      return;
+    }
+    const hint = getLevelHint(this.state.level);
+    if (this.hintState.lastTitle !== hint.title) {
+      this.hintState.lastTitle = hint.title;
+      this.hintState.showExact = false;
+    }
+    this.dom.hintBanner.hidden = false;
+    this.dom.hintTitle.textContent = hint.title;
+    this.dom.hintDesc.textContent = hint.clue;
+    this.dom.hintExact.textContent = hint.exactSolution;
+    this.dom.hintExact.hidden = !this.hintState.showExact;
+    this.dom.btnHintExact.textContent = this.hintState.showExact ? 'Hide Settings' : 'Show Settings';
   }
 
   togglePause() {

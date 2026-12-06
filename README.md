@@ -31,6 +31,7 @@ Deep beneath the ocean lies the abandoned **Nautilus System**, a submerged resea
 | `E` (`Shift + E`) | Adjust Right Ballast Chamber (up / down) |
 | `Space` | Fire / hold Particle Beam |
 | `Mouse Move` | Aim submersible particle beam emitter |
+| `H` | Toggle dynamic stage hint & exact chamber clue |
 | `Escape` | Pause / Resume |
 
 ## Four Playable Sectors
