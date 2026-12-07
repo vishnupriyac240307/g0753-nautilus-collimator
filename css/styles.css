@@ -807,6 +807,36 @@
     display: none;
   }
 
+  .hud-toast {
+    align-self: center;
+    padding: 0.42rem 1rem;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    background: var(--panel-bg);
+    border: 1px solid var(--teal-400);
+    color: var(--teal-400);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    animation: toast-pop 0.2s ease-out;
+  }
+
+  .hud-toast[hidden] {
+    display: none;
+  }
+
+  @keyframes toast-pop {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
   @keyframes pulse-alert {
     from {
       opacity: 0.75;
