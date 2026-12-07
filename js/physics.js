@@ -148,6 +148,13 @@ export function computeNodeOptics(node, ambientTemp, vents) {
     }
   }
 
+  // Apply active cryo-coolant suppression if chilled by submarine
+  if (node.coolantTimer && node.coolantTimer > 0) {
+    const chill = node.coolantStrength || 0.85;
+    thermalL = Math.max(-0.2, thermalL - chill);
+    thermalR = Math.max(-0.2, thermalR - chill);
+  }
+
   const effL = clamp(node.leftChamber - thermalL, 0, 3.2);
   const effR = clamp(node.rightChamber - thermalR, 0, 3.2);
   const comp = (effL + effR) / 2;
@@ -303,12 +310,47 @@ export function stepVehiclePhysics(state, input, dt) {
   for (const zone of level.safeZones) {
     if (pointInRect(sub.x, sub.y, zone, 0)) {
       inSafeZone = true;
-      // Safe zones slowly recharge energy & minor hull stabilization
+      // Safe zones recharge beam energy & stabilize hull integrity
       sub.energy = Math.min(100, sub.energy + 16 * dt);
+      if (sub.health > 0 && sub.health < 100) {
+        sub.health = Math.min(100, sub.health + 6 * dt);
+      }
       break;
     }
   }
   sub.inSafeZone = inSafeZone;
+
+  // Repair cells pickup
+  for (const cell of level.repairCells || []) {
+    if (!cell.collected) {
+      const d = Math.hypot(sub.x - cell.x, sub.y - cell.y);
+      if (d <= sub.radius + (cell.radius || 16)) {
+        cell.collected = true;
+        sub.health = Math.min(100, sub.health + (cell.heal || 28));
+        sub.energy = Math.min(100, sub.energy + (cell.energy || 35));
+        if (events.repairPicked) events.repairPicked(cell);
+      }
+    }
+  }
+
+  // Checkpoint beacons
+  for (const cp of level.checkpoints || []) {
+    if (!cp.activated) {
+      const d = Math.hypot(sub.x - cp.x, sub.y - cp.y);
+      if (d <= sub.radius + (cp.radius || 34)) {
+        cp.activated = true;
+        state.activeCheckpoint = { x: cp.x, y: cp.y, label: cp.label };
+        if (events.checkpointActivated) events.checkpointActivated(cp);
+      }
+    }
+  }
+
+  // Decay cryo-coolant timers on collimator nodes
+  for (const node of level.collimators) {
+    if (node.coolantTimer && node.coolantTimer > 0) {
+      node.coolantTimer = Math.max(0, node.coolantTimer - dt);
+    }
+  }
 
   // Depth & Crushing Depth Gradients
   sub.depthMeters = Math.round(level.baseDepth + sub.y * (level.depthScale || 0.8));
