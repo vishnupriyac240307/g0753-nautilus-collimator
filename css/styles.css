@@ -207,10 +207,22 @@
     inline-size: 100%;
     padding: 2.2rem 2.4rem;
     border-radius: var(--radius-lg);
-    background: linear-gradient(160deg, rgba(6, 20, 44, 0.9), rgba(3, 10, 24, 0.94));
-    border: 1px solid rgba(0, 229, 255, 0.32);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 40px rgba(0, 229, 255, 0.14);
+    background: linear-gradient(160deg, var(--panel-bg), rgba(3, 10, 24, 0.95));
+    border: 1px solid var(--panel-border);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 40px color-mix(in srgb, var(--cyan-400) 18%, transparent);
     text-align: center;
+    animation: panel-rise 0.35s ease-out;
+  }
+
+  @keyframes panel-rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
   }
 
   .brand-badge {
@@ -296,6 +308,8 @@
 
   /* Buttons */
   .btn {
+    position: relative;
+    overflow: hidden;
     pointer-events: auto;
     display: inline-flex;
     align-items: center;
@@ -303,12 +317,31 @@
     gap: 0.5rem;
     padding: 0.65rem 1.1rem;
     border-radius: 10px;
-    border: 1px solid rgba(0, 229, 255, 0.28);
-    background: rgba(11, 38, 75, 0.75);
+    border: 1px solid var(--panel-border);
+    background: color-mix(in srgb, var(--ocean-800) 78%, transparent);
     color: var(--text-primary);
     font-weight: 600;
     cursor: pointer;
-    transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  }
+
+  .btn:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+  }
+
+  .btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.16) 50%, transparent 65%);
+    transform: translateX(-110%);
+    transition: transform 0.45s ease;
+    pointer-events: none;
+  }
+
+  .btn:hover:not(:disabled)::after {
+    transform: translateX(110%);
   }
 
   .btn:hover:not(:disabled) {
