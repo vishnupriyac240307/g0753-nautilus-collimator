@@ -5,6 +5,14 @@ import { SoundEngine } from './audio.js';
 
 const STORAGE_KEY = 'g0753_nautilus_collimator_v1';
 
+const THEMES = [
+  { id: 'abyssal', label: 'Abyssal' },
+  { id: 'violet', label: 'Violet' },
+  { id: 'thermal', label: 'Thermal' },
+  { id: 'emerald', label: 'Emerald' },
+  { id: 'high-contrast', label: 'Hi-Contrast' }
+];
+
 const TUTORIAL_STEPS = [
   {
     tag: 'TRAINING 1/5',
@@ -47,6 +55,7 @@ export class GameEngine {
     this.currentLevelId = 1;
     this.completedLevels = new Set();
     this.reducedFx = false;
+    this.theme = 'abyssal';
 
     this.state = null;
     this.lastTime = 0;
@@ -168,6 +177,8 @@ export class GameEngine {
       volSfxOut: document.getElementById('vol-sfx-out'),
       chkMute: document.getElementById('chk-mute'),
       chkReducedFx: document.getElementById('chk-reduced-fx'),
+      selTheme: document.getElementById('sel-theme'),
+      btnMenuTheme: document.getElementById('btn-menu-theme'),
       btnMenuMute: document.getElementById('btn-menu-mute'),
       btnHudMute: document.getElementById('btn-hud-mute')
     };
@@ -192,6 +203,9 @@ export class GameEngine {
         this.reducedFx = saved.reducedFx;
         this.dom.chkReducedFx.checked = saved.reducedFx;
       }
+      if (saved.theme) {
+        this.setTheme(saved.theme, false);
+      }
       this._syncAudioLabels();
     } catch {
       // Ignore corrupt storage
@@ -205,6 +219,7 @@ export class GameEngine {
         JSON.stringify({
           completedLevels: [...this.completedLevels],
           reducedFx: this.reducedFx,
+          theme: this.theme,
           audio: {
             masterVol: this.sound.masterVol,
             musicVol: this.sound.musicVol,
@@ -216,6 +231,22 @@ export class GameEngine {
     } catch {
       // Ignore storage quota errors
     }
+  }
+
+  setTheme(themeId, persist = true) {
+    const valid = THEMES.find((t) => t.id === themeId) || THEMES[0];
+    this.theme = valid.id;
+    document.documentElement.dataset.theme = valid.id;
+    this.renderer.setTheme(valid.id);
+    if (this.dom.selTheme) this.dom.selTheme.value = valid.id;
+    if (this.dom.btnMenuTheme) this.dom.btnMenuTheme.textContent = `Theme: ${valid.label}`;
+    if (persist) this._saveProgress();
+  }
+
+  cycleTheme() {
+    const idx = THEMES.findIndex((t) => t.id === this.theme);
+    const next = THEMES[(idx + 1) % THEMES.length];
+    this.setTheme(next.id, true);
   }
 
   _syncAudioLabels() {
@@ -368,6 +399,13 @@ export class GameEngine {
       this.reducedFx = this.dom.chkReducedFx.checked;
       if (this.state) this.state.reducedFx = this.reducedFx;
       this._saveProgress();
+    });
+
+    this.dom.selTheme.addEventListener('change', () => {
+      this.setTheme(this.dom.selTheme.value, true);
+    });
+    this.dom.btnMenuTheme.addEventListener('click', () => {
+      this.cycleTheme();
     });
   }
 
