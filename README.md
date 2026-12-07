@@ -13,6 +13,11 @@ Deep beneath the ocean lies the abandoned **Nautilus System**, a submerged resea
   - Independently adjust Left (`Q`) and Right (`E`) ballast chambers (`Shift + Q/E` to release).
   - In free flight, ballast alters submersible buoyancy, pitch trim, and handheld beam width.
   - Inside a Collimator Node's cyan coupling halo, `Q` and `E` synchronize the node's hydraulic chambers to narrow wide beams (`<= 14.5 px`) and steer parallel rays into Target Apertures.
+  - **Dual-Output Prism Splitters** divide a collimated stream into two perpendicular beams simultaneously.
+  - **Cryo-Coolant Pulse (`C`)** expends Beam Energy to chill nearby collimator chambers, suppressing thermal expansion.
+- **Navigation & Survival**:
+  - **Live Tactical Sonar Minimap & Edge Objective Pings** plus an active **Sonar Ping (`F`)** to locate hazards and distant nodes.
+  - **Safe-Zone Hull Stabilization, Repair Cells, and Mid-Sector Checkpoints** allow tactical recovery and checkpoint respawning in deeper sectors.
 - **Environmental Physics**:
   - **Crushing Depth Gradients**: Sweeping and pulsing high-pressure zones with warning telegraphs and Safe Zone shelters.
   - **Thermal Vents & Cycles**: Ambient temperature cycles and localized thermal vents expand collimator chambers asymmetrically, requiring active compensation.
@@ -31,6 +36,7 @@ Deep beneath the ocean lies the abandoned **Nautilus System**, a submerged resea
 | `E` (`Shift + E`) | Adjust Right Ballast Chamber (up / down) |
 | `Space` | Fire / hold Particle Beam |
 | `Mouse Move` | Aim submersible particle beam emitter |
+| `C` | Vent Cryo-Coolant pulse (cools nearby collimators) |
 | `F` | Emit active sonar ping (reveals hazards & targets) |
 | `H` | Toggle dynamic stage hint & exact chamber clue |
 | `Escape` | Pause / Resume |
