@@ -120,6 +120,9 @@
           <button type="button" id="btn-hud-hint" class="btn btn-secondary btn-sm" aria-expanded="false">
             Hint [H]
           </button>
+          <button type="button" id="btn-hud-notes" class="btn btn-secondary btn-sm" title="Sector Clue Log [N]">
+            Notes [N]
+          </button>
           <button type="button" id="btn-hud-mute" class="btn btn-icon-only" title="Toggle Mute" aria-label="Toggle Mute" aria-pressed="false">
             🔊
           </button>
@@ -294,6 +297,25 @@
         <div class="dialog-actions">
           <form method="dialog">
             <button type="submit" value="close" class="btn btn-primary" autofocus>Understood</button>
+          </form>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Field Notes / Clue Log Dialog -->
+    <dialog id="dialog-notes" closedby="any" aria-labelledby="notes-title">
+      <div class="dialog-frame">
+        <div class="dialog-header">
+          <h1 id="notes-title">Sector Field Notes &amp; Clue Log</h1>
+          <form method="dialog">
+            <button type="submit" value="close" class="btn btn-ghost btn-sm" aria-label="Close Field Notes">✕</button>
+          </form>
+        </div>
+        <p id="notes-sector-sub" class="dialog-copy">Current sector operational checklist and physics notes.</p>
+        <ul id="notes-list" class="notes-list"></ul>
+        <div class="dialog-actions">
+          <form method="dialog">
+            <button type="submit" value="close" class="btn btn-primary" autofocus>Resume</button>
           </form>
         </div>
       </div>

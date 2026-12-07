@@ -939,6 +939,30 @@
     margin-block-end: 1.35rem;
   }
 
+  .notes-list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+    margin-block-end: 1rem;
+  }
+
+  .notes-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 8px;
+    background: rgba(7, 25, 52, 0.55);
+    border: 1px solid var(--panel-border);
+    font-size: 0.85rem;
+  }
+
+  .notes-item.done {
+    border-color: rgba(24, 255, 214, 0.55);
+    color: var(--teal-400);
+  }
+
   .dialog-actions {
     display: flex;
     justify-content: flex-end;
