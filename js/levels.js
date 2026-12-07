@@ -488,41 +488,53 @@ export function getLevelHint(level) {
         return {
           title: 'Upper West: Restore Power Node 1',
           clue: 'Use SAFE ALCOVE 1 to avoid the pulsing Pressure Rift while resisting the downdraft, then aim at POWER NODE 1 and hold Space.',
-          exactSolution: 'Exact Action: Fire particle beam [Space] at POWER NODE 1 (upper-west).'
+          mechanicsTip: 'Stay inside SAFE ALCOVE 1 to regenerate hull & energy until the Pressure Rift shifts dormant.',
+          exactSolution: 'Exact Action: Fire particle beam [Space] at POWER NODE 1 (upper-west).',
+          targetNodeIds: ['p1']
         };
       }
       if (!isLocked('t1')) {
         return {
           title: 'Upper Trench: Redirect Beam Upward',
           clue: 'Dock at TRENCH C1 and tilt the beam upward (-14°) into TRENCH C2, then compress TRENCH C2 horizontally into TRENCH GATE.',
-          exactSolution: 'Exact Chambers: TRENCH C1 → Q:2, E:3  |  TRENCH C2 → Q:3, E:3.'
+          mechanicsTip: 'Setting E one step higher than Q deflects the beam -14° upward.',
+          exactSolution: 'Exact Chambers: TRENCH C1 → Q:2, E:3  |  TRENCH C2 → Q:3, E:3.',
+          targetNodeIds: ['c1', 'c2', 't1']
         };
       }
       if (!isActivated('p2')) {
         return {
           title: 'East Branch: Restore Power Node 2',
           clue: 'Descend through the opened TRENCH GATE using SAFE ALCOVE 2, push through the shear current to the east wall, and charge POWER NODE 2 with Space.',
-          exactSolution: 'Exact Action: Fire particle beam [Space] at POWER NODE 2 (far east).'
+          mechanicsTip: 'Grab the Repair Cell inside SAFE ALCOVE 2 and activate the East Descent Checkpoint.',
+          exactSolution: 'Exact Action: Fire particle beam [Space] at POWER NODE 2 (far east).',
+          targetNodeIds: ['p2']
         };
       }
       if (!isLocked('t2')) {
         return {
           title: 'Lower Trench: Volcanic Thermal Compensation',
           clue: 'Time the Abyssal Wave and link to TRENCH C3 (the vent below heats chamber E). Over-compress E to steer straight into TRENCH C4, then compress TRENCH C4 into WEST LOCK.',
-          exactSolution: 'Exact Chambers: TRENCH C3 → Q:2, E:3  |  TRENCH C4 → Q:3, E:3.'
+          mechanicsTip: 'Use Cryo-Coolant [C] near TRENCH C3 or set E higher than Q to stabilize the hot vent bias.',
+          exactSolution: 'Exact Chambers: TRENCH C3 → Q:2, E:3  |  TRENCH C4 → Q:3, E:3.',
+          targetNodeIds: ['c3', 'c4', 't2']
         };
       }
       if (!isLocked('t3') || !isLocked('t4')) {
         return {
           title: 'West Core: Dual-Output Prism Split',
           clue: 'Fly through WEST LOCK into SAFE ALCOVE 3 to dodge the Core Shear wave, then fully compress TRENCH C5 to shoot upward through PRISM SPLITTER into both RELAY CROWN and AUX CONDUIT.',
-          exactSolution: 'Exact Chambers: TRENCH C5 → Q:3, E:3 (or vent Cryo-Coolant [C] if overheated).'
+          mechanicsTip: 'PRISM SPLITTER duplicates one narrow vertical beam into two perpendicular rays automatically.',
+          exactSolution: 'Exact Chambers: TRENCH C5 → Q:3, E:3 (or vent Cryo-Coolant [C] if overheated).',
+          targetNodeIds: ['c5', 'sp1', 't3', 't4']
         };
       }
       return {
         title: 'Final Step: Reach Trench Relay Station',
         clue: 'All four trench apertures are synchronized! Pilot west to the TRENCH RELAY STATION.',
-        exactSolution: 'Destination: Bottom-left Relay Station (x:240, y:920).'
+        mechanicsTip: 'Watch the Core Shear sweeper on Tactical Sonar as you cross to the bottom-left exit.',
+        exactSolution: 'Destination: Bottom-left Relay Station (x:240, y:920).',
+        targetNodeIds: []
       };
 
     case 4:
@@ -531,27 +543,71 @@ export function getLevelHint(level) {
         return {
           title: 'Stage 1A: Restore West Core Conduit',
           clue: 'From WEST SHELTER, cross between sweeps of the West Crush Wave, charge WEST CONDUIT (bottom-left) with Space, then calibrate WEST C1 (heated from below) into WEST C2 and WEST CORE RING.',
-          exactSolution: 'Exact Chambers: Charge p1 → WEST C1: Q:2, E:3  |  WEST C2: Q:3, E:3.'
+          mechanicsTip: 'Vent Cryo-Coolant [C] near WEST C1 or set Q:2, E:3 to counter the volcanic vent bias.',
+          exactSolution: 'Exact Chambers: Charge p1 → WEST C1: Q:2, E:3  |  WEST C2: Q:3, E:3.',
+          targetNodeIds: ['p1', 'c1', 'c2', 't1']
         };
       }
       if (!isActivated('p2') || !isLocked('t2')) {
         return {
           title: 'Stage 1B: Restore East Core Conduit',
           clue: 'From EAST SHELTER, cross the East Crush Wave, charge EAST CONDUIT (bottom-right) with Space, deflect EAST C1 down-left (-14°) into EAST C2, then angle EAST C2 up-left (+14°) into EAST CORE RING.',
-          exactSolution: 'Exact Chambers: Charge p2 → EAST C1: Q:2, E:3  |  EAST C2: Q:3, E:2.'
+          mechanicsTip: 'EAST C1 steers down-left (Q < E) while EAST C2 steers up-left (Q > E) into the Core Ring.',
+          exactSolution: 'Exact Chambers: Charge p2 → EAST C1: Q:2, E:3  |  EAST C2: Q:3, E:2.',
+          targetNodeIds: ['p2', 'c3', 'c4', 't2']
         };
       }
       if (!isLocked('t3')) {
         return {
           title: 'Stage 2: Align Zenith Crown Aperture',
           clue: 'Ascend through the opened center Zenith Gate into ZENITH ALCOVE. Wait for the Zenith Shear wave to pass, then fully compress CORE CROWN to withstand extreme thermal cycles and lock ZENITH APERTURE.',
-          exactSolution: 'Exact Chambers: CORE CROWN → Q:3, E:3.'
+          mechanicsTip: 'Use Cryo-Coolant [C] at CORE CROWN to keep Ray Width locked <= 14.5 px even during peak Hot Expansion.',
+          exactSolution: 'Exact Chambers: CORE CROWN → Q:3, E:3.',
+          targetNodeIds: ['c5', 't3']
         };
       }
       return {
         title: 'Nautilus Core Synchronized',
         clue: 'All three Core Apertures are locked! Witness the awakening of the Nautilus network.',
-        exactSolution: 'Core Restoration Sequence Active.'
+        mechanicsTip: 'Enjoy the restoration of the Nautilus Research Network!',
+        exactSolution: 'Core Restoration Sequence Active.',
+        targetNodeIds: []
       };
   }
+}
+
+/**
+ * Returns structured Field Notes & puzzle milestones for the current sector.
+ */
+export function getLevelClueLog(level) {
+  const isAct = (id) => Boolean(level.powerNodes.find((p) => p.id === id)?.activated);
+  const isLock = (id) => Boolean(level.targets.find((t) => t.id === id)?.locked);
+
+  const logs = {
+    1: [
+      { done: isAct('p1'), label: 'Energize RELAY A using particle beam [Space] + Mouse aim' },
+      { done: isLock('t1'), label: 'Narrow NODE A1 chambers evenly (Q/E) to lock GATE APERTURE' },
+      { done: isLock('t2'), label: 'Steer NODE B1 (+14°) → NODE B2 straight down into STATION CORE' },
+      { done: false, label: 'Dock inside RESEARCH STATION AIRLOCK (bottom-right)' }
+    ],
+    2: [
+      { done: isLock('t1'), label: 'Counter thermal vent on UPPER NODE (Q:2, E:3) to unlock floor hatch' },
+      { done: isLock('t2'), label: 'Chain RELAY C2 (+14°) → RELAY C3 downward into EXIT STABILIZER' },
+      { done: false, label: 'Navigate past moving gradient to CORRIDOR AIRLOCK' }
+    ],
+    3: [
+      { done: isAct('p1'), label: 'Restore POWER NODE 1 in upper-west chamber' },
+      { done: isLock('t1'), label: 'Deflect TRENCH C1 upward (-14°) → TRENCH C2 to open TRENCH GATE' },
+      { done: isAct('p2'), label: 'Cross east branch and restore POWER NODE 2' },
+      { done: isLock('t2'), label: 'Compensate volcanic vent at TRENCH C3 → TRENCH C4 → WEST LOCK' },
+      { done: isLock('t3') && isLock('t4'), label: 'Compress TRENCH C5 through PRISM SPLITTER into dual apertures' },
+      { done: false, label: 'Dock at TRENCH RELAY STATION (bottom-left)' }
+    ],
+    4: [
+      { done: isAct('p1') && isLock('t1'), label: 'Restore WEST CONDUIT and lock WEST CORE RING' },
+      { done: isAct('p2') && isLock('t2'), label: 'Restore EAST CONDUIT and angle EAST C1→C2 into EAST CORE RING' },
+      { done: isLock('t3'), label: 'Ascend Zenith Gate and lock CORE CROWN into ZENITH APERTURE' }
+    ]
+  };
+  return logs[level.id] || [];
 }
