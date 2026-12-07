@@ -127,6 +127,7 @@ export class GameEngine {
       targetsVal: document.getElementById('hud-targets-val'),
       alignBar: document.getElementById('hud-align-bar'),
       alertStrip: document.getElementById('hud-alert'),
+      toastBanner: document.getElementById('hud-toast'),
 
       // Tutorial & Hints
       tutBanner: document.getElementById('tutorial-banner'),
@@ -248,6 +249,16 @@ export class GameEngine {
     const idx = THEMES.findIndex((t) => t.id === this.theme);
     const next = THEMES[(idx + 1) % THEMES.length];
     this.setTheme(next.id, true);
+  }
+
+  showToast(message, durationMs = 2400) {
+    if (!this.dom.toastBanner) return;
+    clearTimeout(this._toastTimer);
+    this.dom.toastBanner.textContent = message;
+    this.dom.toastBanner.hidden = false;
+    this._toastTimer = setTimeout(() => {
+      this.dom.toastBanner.hidden = true;
+    }, durationMs);
   }
 
   _syncAudioLabels() {
@@ -634,6 +645,7 @@ export class GameEngine {
         powerNodeRestored: (pnode) => {
           this.sound.playPowerNodeRestore();
           this.renderer.spawnSpark(pnode.x, pnode.y, '#18ffd6', 16);
+          this.showToast(`POWER RESTORED: ${pnode.label}`);
           if (this.hintState.open) {
             this.hintState.showExact = false;
             this._renderHintBanner();
@@ -642,6 +654,7 @@ export class GameEngine {
         targetLocked: (target) => {
           this.sound.playCollimatorAlign();
           this.renderer.spawnSpark(target.x, target.y, '#18ffd6', 22);
+          this.showToast(`APERTURE LOCKED: ${target.label}`);
           if (this.hintState.open) {
             this.hintState.showExact = false;
             this._renderHintBanner();
@@ -650,10 +663,12 @@ export class GameEngine {
         repairPicked: (cell) => {
           this.sound.playRepairPickup();
           this.renderer.spawnSpark(cell.x, cell.y, '#18ffd6', 18);
+          this.showToast(`REPAIR CELL ACQUIRED (+${cell.heal || 28}% HULL)`);
         },
         checkpointActivated: (cp) => {
           this.sound.playCheckpoint();
           this.renderer.spawnSpark(cp.x, cp.y, '#66f0ff', 16);
+          this.showToast(`CHECKPOINT SAVED: ${cp.label}`);
         }
       }
     };
