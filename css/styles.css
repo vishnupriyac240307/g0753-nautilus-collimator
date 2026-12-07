@@ -269,10 +269,29 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
     padding-block-start: 0.9rem;
     border-block-start: 1px solid rgba(147, 183, 212, 0.16);
     font-size: 0.78rem;
     color: var(--text-muted);
+  }
+
+  .menu-quick-group {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .theme-select {
+    grid-column: 2 / 4;
+    padding: 0.42rem 0.65rem;
+    border-radius: 8px;
+    border: 1px solid var(--panel-border);
+    background: var(--ocean-850);
+    color: var(--text-primary);
+    font: inherit;
+    cursor: pointer;
   }
 
   /* Buttons */

@@ -45,9 +45,14 @@
         </div>
 
         <div class="menu-quick-audio">
-          <button type="button" id="btn-menu-mute" class="btn btn-ghost btn-sm" aria-pressed="false">
-            Audio: Active
-          </button>
+          <div class="menu-quick-group">
+            <button type="button" id="btn-menu-mute" class="btn btn-ghost btn-sm" aria-pressed="false">
+              Audio: Active
+            </button>
+            <button type="button" id="btn-menu-theme" class="btn btn-ghost btn-sm">
+              Theme: Abyssal
+            </button>
+          </div>
           <span class="version-tag">HTML5 Canvas Physics Engine // 4 Abyssal Sectors</span>
         </div>
       </div>
@@ -297,6 +302,16 @@
           </form>
         </div>
         <div class="settings-list">
+          <label class="setting-row setting-row-select">
+            <span>Visual Theme</span>
+            <select id="sel-theme" class="theme-select">
+              <option value="abyssal">Abyssal Cyan (Default)</option>
+              <option value="violet">Bioluminescent Violet</option>
+              <option value="thermal">Volcanic Thermal Amber</option>
+              <option value="emerald">Emerald Trench</option>
+              <option value="high-contrast">High-Contrast Sonar</option>
+            </select>
+          </label>
           <label class="setting-row">
             <span>Master Volume</span>
             <input type="range" id="vol-master" min="0" max="100" value="80">
