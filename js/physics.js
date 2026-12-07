@@ -448,6 +448,9 @@ export function solveParticleBeams(state, dt) {
   for (const pnode of level.powerNodes) {
     pnode._charging = false;
   }
+  for (const sp of level.splitters || []) {
+    sp.receiving = false;
+  }
 
   const queue = [];
 
@@ -522,6 +525,17 @@ export function solveParticleBeams(state, dt) {
       }
     }
 
+    // Splitter Prisms
+    for (const sp of level.splitters || []) {
+      if (ray.visitedNodes.has(sp.id)) continue;
+      const t = rayIntersectCircle(ray.ox, ray.oy, dx, dy, sp.x, sp.y, sp.radius || 25);
+      if (t < closestT) {
+        closestT = t;
+        hitType = 'splitter';
+        hitObj = sp;
+      }
+    }
+
     // Power Nodes
     for (const pnode of level.powerNodes) {
       const t = rayIntersectCircle(ray.ox, ray.oy, dx, dy, pnode.x, pnode.y, pnode.radius || 24);
@@ -572,6 +586,22 @@ export function solveParticleBeams(state, dt) {
         depth: ray.depth + 1,
         visitedNodes: nextVisited,
       });
+    } else if (hitType === 'splitter' && hitObj) {
+      hitObj.receiving = true;
+      const nextVisited = new Set(ray.visitedNodes);
+      nextVisited.add(hitObj.id);
+      for (const outAng of hitObj.angles || []) {
+        queue.push({
+          ox: hitObj.x + Math.cos(outAng) * ((hitObj.radius || 25) + 2),
+          oy: hitObj.y + Math.sin(outAng) * ((hitObj.radius || 25) + 2),
+          angle: outAng,
+          width: ray.width,
+          parallelism: ray.parallelism,
+          color: ray.width <= 14.5 ? 'turquoise' : 'cyan',
+          depth: ray.depth + 1,
+          visitedNodes: nextVisited,
+        });
+      }
     } else if (hitType === 'power' && hitObj) {
       hitObj._charging = true;
       if (!hitObj.activated) {
