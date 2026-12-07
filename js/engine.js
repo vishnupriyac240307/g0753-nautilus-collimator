@@ -107,6 +107,7 @@ export class GameEngine {
       // HUD
       levelBadge: document.getElementById('hud-level-badge'),
       levelName: document.getElementById('hud-level-name'),
+      timerVal: document.getElementById('hud-timer-val'),
       objective: document.getElementById('hud-objective'),
       healthVal: document.getElementById('hud-health-val'),
       healthBar: document.getElementById('hud-health-bar'),
@@ -567,6 +568,7 @@ export class GameEngine {
       level,
       time: 0,
       elapsed: 0,
+      hintsUsed: 0,
       shake: 0,
       reducedFx: this.reducedFx,
       input: this.input,
@@ -754,7 +756,12 @@ export class GameEngine {
     if (!this.state) return;
     const nextOpen = typeof force === 'boolean' ? force : !this.hintState.open;
     this.hintState.open = nextOpen;
-    if (!nextOpen) this.hintState.showExact = false;
+    if (nextOpen) {
+      this.hintState.showExact = false;
+      this.state.hintsUsed += 1;
+    } else {
+      this.hintState.showExact = false;
+    }
     this.dom.btnHudHint.setAttribute('aria-expanded', String(nextOpen));
     this._renderHintBanner();
   }
@@ -832,6 +839,7 @@ export class GameEngine {
 
     this.dom.levelBadge.textContent = level.code;
     this.dom.levelName.textContent = level.name;
+    this.dom.timerVal.textContent = this._formatTime(this.state.elapsed);
 
     if (lockedCount < totalTargets) {
       const pendingPowers = level.powerNodes.filter((p) => !p.activated).length;
@@ -1058,6 +1066,13 @@ export class GameEngine {
         this._showCompleteDialog();
       }
     }
+  }
+
+  _formatTime(totalSeconds) {
+    const secs = Math.max(0, Math.floor(totalSeconds));
+    const mins = String(Math.floor(secs / 60)).padStart(2, '0');
+    const rem = String(secs % 60).padStart(2, '0');
+    return `${mins}:${rem}`;
   }
 
   _buildStatTiles(container) {
