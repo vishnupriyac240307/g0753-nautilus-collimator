@@ -290,6 +290,7 @@ export class GameRenderer {
     this._drawBubblesAndSparks(ctx);
     this._drawSonarPulse(ctx, state);
     this._drawCryoPulse(ctx, state);
+    this._drawClueHighlights(ctx, state);
 
     if (state.cinematicActive) {
       this._drawCoreAwakeningCinematic(ctx, level, state.cinematicProgress, time);
@@ -1261,6 +1262,35 @@ export class GameRenderer {
     ctx.beginPath();
     ctx.arc(cryo.x, cryo.y, radius, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawClueHighlights(ctx, state) {
+    const ids = state.clueHighlightIds;
+    if (!ids || ids.length === 0) return;
+
+    const { level, time } = state;
+    const pool = [
+      ...level.powerNodes,
+      ...level.collimators,
+      ...(level.splitters || []),
+      ...level.targets
+    ];
+
+    ctx.save();
+    for (const id of ids) {
+      const node = pool.find((item) => item.id === id);
+      if (!node) continue;
+      const pulse = 1 + Math.sin(time * 5.5) * 0.14;
+      const r = ((node.radius || 28) + 14) * pulse;
+      ctx.strokeStyle = '#ffd54f';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.restore();
   }
 
