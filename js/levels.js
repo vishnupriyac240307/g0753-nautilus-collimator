@@ -134,6 +134,9 @@ export function createLevel(levelId) {
         safeZones: [
           { x: 100, y: 360, w: 130, h: 170, label: 'LAUNCH BAY' }
         ],
+        splitters: [],
+        repairCells: [],
+        checkpoints: [],
         flora: makeFlora(1800, 860, 101, ['#00e5ff', '#18ffd6', '#56cfe1'])
       };
 
@@ -192,6 +195,13 @@ export function createLevel(levelId) {
           { x: 430, y: 100, w: 130, h: 130, label: 'SAFE ALCOVE' },
           { x: 1060, y: 695, w: 130, h: 140, label: 'PRESSURE SHELTER' }
         ],
+        splitters: [],
+        repairCells: [
+          { id: 'r1', x: 1125, y: 540, radius: 16, collected: false, heal: 28, energy: 35 }
+        ],
+        checkpoints: [
+          { id: 'cp1', x: 1085, y: 540, radius: 34, activated: false, label: 'LOWER CORRIDOR BAY' }
+        ],
         flora: makeFlora(2200, 920, 202, ['#00e5ff', '#ff5722', '#18ffd6'])
       };
 
@@ -244,7 +254,11 @@ export function createLevel(levelId) {
         targets: [
           { id: 't1', x: 1150, y: 310, radius: 28, expectedDir: 0, angleTol: 0.19, maxWidth: 14.5, lockProgress: 0, locked: false, label: 'TRENCH GATE' },
           { id: 't2', x: 1020, y: 890, radius: 28, expectedDir: Math.PI, angleTol: 0.19, maxWidth: 14.5, lockProgress: 0, locked: false, label: 'WEST LOCK' },
-          { id: 't3', x: 600, y: 630, radius: 28, expectedDir: -Math.PI / 2, angleTol: 0.19, maxWidth: 14.5, lockProgress: 0, locked: false, label: 'RELAY CROWN' }
+          { id: 't3', x: 600, y: 630, radius: 28, expectedDir: -Math.PI / 2, angleTol: 0.19, maxWidth: 14.5, lockProgress: 0, locked: false, label: 'RELAY CROWN' },
+          { id: 't4', x: 380, y: 780, radius: 28, expectedDir: Math.PI, angleTol: 0.19, maxWidth: 14.5, lockProgress: 0, locked: false, label: 'AUX CONDUIT' }
+        ],
+        splitters: [
+          { id: 'sp1', x: 600, y: 780, radius: 25, angles: [-Math.PI / 2, Math.PI], label: 'PRISM SPLITTER' }
         ],
         currents: [
           { x: 260, y: 120, w: 220, h: 280, fx: 0, fy: 135, label: 'DOWNDRAFT' },
@@ -264,6 +278,14 @@ export function createLevel(levelId) {
           { x: 230, y: 120, w: 120, h: 120, label: 'SAFE ALCOVE 1' },
           { x: 1580, y: 520, w: 130, h: 125, label: 'SAFE ALCOVE 2' },
           { x: 740, y: 690, w: 130, h: 125, label: 'SAFE ALCOVE 3' }
+        ],
+        repairCells: [
+          { id: 'r1', x: 1645, y: 580, radius: 16, collected: false, heal: 30, energy: 40 },
+          { id: 'r2', x: 805, y: 752, radius: 16, collected: false, heal: 30, energy: 40 }
+        ],
+        checkpoints: [
+          { id: 'cp1', x: 1450, y: 260, radius: 34, activated: false, label: 'EAST DESCENT SHAFT' },
+          { id: 'cp2', x: 805, y: 830, radius: 34, activated: false, label: 'WEST CORE APPROACH' }
         ],
         flora: makeFlora(2400, 1160, 303, ['#ff5722', '#9d4edd', '#ffb300'])
       };
@@ -339,6 +361,15 @@ export function createLevel(levelId) {
           { x: 1570, y: 1010, w: 140, h: 125, label: 'EAST SHELTER' },
           { x: 1005, y: 185, w: 125, h: 115, label: 'ZENITH ALCOVE' }
         ],
+        splitters: [],
+        repairCells: [
+          { id: 'r1', x: 960, y: 1072, radius: 16, collected: false, heal: 32, energy: 40 },
+          { id: 'r2', x: 1640, y: 1072, radius: 16, collected: false, heal: 32, energy: 40 },
+          { id: 'r3', x: 1068, y: 242, radius: 16, collected: false, heal: 35, energy: 45 }
+        ],
+        checkpoints: [
+          { id: 'cp1', x: 1300, y: 425, radius: 34, activated: false, label: 'ZENITH GATE STAGING' }
+        ],
         flora: makeFlora(2600, 1280, 404, ['#00e5ff', '#18ffd6', '#9d4edd', '#ffb300'])
       };
   }
@@ -369,7 +400,7 @@ export function getActiveObjective(level) {
     if (!findTarget('t1')?.locked) return { ...findTarget('t1'), kind: 'target' };
     if (!findPower('p2')?.activated) return { ...findPower('p2'), kind: 'power' };
     if (!findTarget('t2')?.locked) return { ...findTarget('t2'), kind: 'target' };
-    if (!findTarget('t3')?.locked) return { ...findTarget('t3'), kind: 'target' };
+    if (!findTarget('t3')?.locked || !findTarget('t4')?.locked) return { ...findTarget('t3'), kind: 'target' };
     return level.exitZone ? { ...level.exitZone, kind: 'exit' } : null;
   }
 
@@ -467,16 +498,16 @@ export function getLevelHint(level) {
           exactSolution: 'Exact Chambers: TRENCH C3 → Q:2, E:3  |  TRENCH C4 → Q:3, E:3.'
         };
       }
-      if (!isLocked('t3')) {
+      if (!isLocked('t3') || !isLocked('t4')) {
         return {
-          title: 'West Core: Align Relay Crown',
-          clue: 'Fly through WEST LOCK into SAFE ALCOVE 3 to dodge the Core Shear wave, then fully compress TRENCH C5 to fire straight up into RELAY CROWN.',
-          exactSolution: 'Exact Chambers: TRENCH C5 → Q:3, E:3.'
+          title: 'West Core: Dual-Output Prism Split',
+          clue: 'Fly through WEST LOCK into SAFE ALCOVE 3 to dodge the Core Shear wave, then fully compress TRENCH C5 to shoot upward through PRISM SPLITTER into both RELAY CROWN and AUX CONDUIT.',
+          exactSolution: 'Exact Chambers: TRENCH C5 → Q:3, E:3 (or vent Cryo-Coolant [C] if overheated).'
         };
       }
       return {
         title: 'Final Step: Reach Trench Relay Station',
-        clue: 'All three trench apertures are synchronized! Pilot west to the TRENCH RELAY STATION.',
+        clue: 'All four trench apertures are synchronized! Pilot west to the TRENCH RELAY STATION.',
         exactSolution: 'Destination: Bottom-left Relay Station (x:240, y:920).'
       };
 
