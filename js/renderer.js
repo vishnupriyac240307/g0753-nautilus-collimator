@@ -227,11 +227,13 @@ export class GameRenderer {
     this._drawPowerNodes(ctx, level.powerNodes, time);
     this._drawEmitters(ctx, level.emitters, time);
     this._drawCollimators(ctx, level.collimators, state.coupledNode, sub, time);
+    this._drawSplitters(ctx, level.splitters || [], time);
     this._drawTargets(ctx, level.targets, time);
     this._drawParticleBeams(ctx, state.beamSegments, time);
     this._drawSubmarine(ctx, sub, time, state.input);
     this._drawBubblesAndSparks(ctx);
     this._drawSonarPulse(ctx, state);
+    this._drawCryoPulse(ctx, state);
 
     if (state.cinematicActive) {
       this._drawCoreAwakeningCinematic(ctx, level, state.cinematicProgress, time);
@@ -746,6 +748,61 @@ export class GameRenderer {
         ctx.fillText('MANIFOLD LINKED [Q / E]', 0, node.radius + 22);
       }
 
+      if (node.coolantTimer && node.coolantTimer > 0) {
+        ctx.strokeStyle = 'rgba(178, 247, 255, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, node.radius + 8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#b2f7ff';
+        ctx.fillText(`CRYO ${node.coolantTimer.toFixed(1)}s`, 0, -node.radius - 26);
+      }
+
+      ctx.restore();
+    }
+  }
+
+  _drawSplitters(ctx, splitters, time) {
+    for (const sp of splitters) {
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+
+      // Output angle direction ticks
+      for (const a of sp.angles || []) {
+        ctx.save();
+        ctx.rotate(a);
+        ctx.strokeStyle = sp.receiving ? '#18ffd6' : 'rgba(102, 240, 255, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sp.radius + 2, 0);
+        ctx.lineTo(sp.radius + 14, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Octagonal crystal prism housing
+      ctx.save();
+      ctx.rotate(time * (sp.receiving ? 0.9 : 0.25));
+      ctx.fillStyle = sp.receiving ? 'rgba(24, 255, 214, 0.25)' : 'rgba(0, 229, 255, 0.12)';
+      ctx.strokeStyle = sp.receiving ? '#18ffd6' : '#66f0ff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      const r = sp.radius;
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r, 0);
+      ctx.lineTo(0, r);
+      ctx.lineTo(-r, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#b2f7ff';
+      ctx.font = '700 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(sp.label || 'PRISM SPLITTER', 0, sp.radius + 18);
       ctx.restore();
     }
   }
@@ -1071,6 +1128,32 @@ export class GameRenderer {
         ctx.fillText(`◈ ${item.label}`, item.x, item.y - 44);
       }
     }
+    ctx.restore();
+  }
+
+  _drawCryoPulse(ctx, state) {
+    const cryo = state.cryoPulse;
+    if (!cryo || !cryo.active) return;
+
+    const prog = cryo.elapsed / cryo.duration;
+    const radius = prog * cryo.maxRadius;
+    const alpha = Math.max(0, 1 - prog);
+
+    ctx.save();
+    const grad = ctx.createRadialGradient(cryo.x, cryo.y, Math.max(2, radius * 0.6), cryo.x, cryo.y, radius);
+    grad.addColorStop(0, 'rgba(178, 247, 255, 0)');
+    grad.addColorStop(0.8, `rgba(102, 240, 255, ${alpha * 0.28})`);
+    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cryo.x, cryo.y, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = `rgba(178, 247, 255, ${alpha * 0.9})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cryo.x, cryo.y, radius, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
 
