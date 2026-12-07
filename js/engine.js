@@ -1,4 +1,4 @@
-import { LEVEL_METADATA, createLevel, getLevelHint, getActiveObjective } from './levels.js';
+import { LEVEL_METADATA, createLevel, getLevelHint, getActiveObjective, getLevelClueLog } from './levels.js';
 import { clamp, stepVehiclePhysics, solveParticleBeams } from './physics.js';
 import { GameRenderer } from './renderer.js';
 import { SoundEngine } from './audio.js';
@@ -136,6 +136,7 @@ export class GameEngine {
       tutTitle: document.getElementById('tutorial-title'),
       tutDesc: document.getElementById('tutorial-desc'),
       btnHudHint: document.getElementById('btn-hud-hint'),
+      btnHudNotes: document.getElementById('btn-hud-notes'),
       btnHudSonar: document.getElementById('btn-hud-sonar'),
       btnHudCoolant: document.getElementById('btn-hud-coolant'),
       btnGameoverCheckpoint: document.getElementById('btn-gameover-checkpoint'),
@@ -151,6 +152,9 @@ export class GameEngine {
 
       // Dialogs
       dlgIntro: document.getElementById('dialog-intro'),
+      dlgNotes: document.getElementById('dialog-notes'),
+      notesSub: document.getElementById('notes-sector-sub'),
+      notesList: document.getElementById('notes-list'),
       dlgLevels: document.getElementById('dialog-levels'),
       dlgHowto: document.getElementById('dialog-howto'),
       dlgSettings: document.getElementById('dialog-settings'),
@@ -307,6 +311,7 @@ export class GameEngine {
     this.dom.btnHudCoolant.addEventListener('click', () => this.triggerCryoCoolant());
     this.dom.btnHudSonar.addEventListener('click', () => this.triggerSonarPing());
     this.dom.btnHudHint.addEventListener('click', () => this.toggleHint());
+    this.dom.btnHudNotes.addEventListener('click', () => this.openFieldNotes());
     this.dom.btnHintExact.addEventListener('click', () => {
       this.hintState.tier = (this.hintState.tier % 3) + 1;
       this._renderHintBanner();
@@ -468,6 +473,8 @@ export class GameEngine {
         this.triggerCryoCoolant();
       } else if (code === 'KeyH' && !e.repeat) {
         this.toggleHint();
+      } else if (code === 'KeyN' && !e.repeat) {
+        this.openFieldNotes();
       }
     });
 
@@ -774,6 +781,20 @@ export class GameEngine {
     ping.y = this.state.sub.y;
     ping.elapsed = 0;
     ping.cooldown = 1.6;
+  }
+
+  openFieldNotes() {
+    if (!this.state) return;
+    const { level } = this.state;
+    this.dom.notesSub.textContent = `${level.code} – ${level.name} (${level.difficulty})`;
+    const entries = getLevelClueLog(level).map((item) => {
+      const li = document.createElement('li');
+      li.className = `notes-item${item.done ? ' done' : ''}`;
+      li.textContent = `${item.done ? '✓' : '○'} ${item.label}`;
+      return li;
+    });
+    this.dom.notesList.replaceChildren(...entries);
+    this.dom.dlgNotes.showModal();
   }
 
   toggleHint(force) {
