@@ -223,6 +223,8 @@ export class GameRenderer {
     }
 
     this._drawExitZone(ctx, level, time);
+    this._drawCheckpoints(ctx, level.checkpoints || [], time);
+    this._drawRepairCells(ctx, level.repairCells || [], time);
     this._drawWallsAndDoors(ctx, level, palette, time);
     this._drawPowerNodes(ctx, level.powerNodes, time);
     this._drawEmitters(ctx, level.emitters, time);
@@ -599,6 +601,57 @@ export class GameRenderer {
     ctx.fillText(ez.label, ez.x, ez.y - ez.radius - 10);
     ctx.fillText(allLocked ? 'DOCK TO COMPLETE' : 'LOCK ALL APERTURES', ez.x, ez.y + 4);
     ctx.restore();
+  }
+
+  _drawCheckpoints(ctx, checkpoints, time) {
+    for (const cp of checkpoints) {
+      ctx.save();
+      ctx.translate(cp.x, cp.y);
+      ctx.strokeStyle = cp.activated ? '#18ffd6' : 'rgba(102, 240, 255, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, cp.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = cp.activated ? 'rgba(24, 255, 214, 0.16)' : 'rgba(0, 229, 255, 0.08)';
+      ctx.beginPath();
+      ctx.arc(0, 0, cp.radius - 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = cp.activated ? '#18ffd6' : '#66f0ff';
+      ctx.font = '700 9px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(cp.activated ? 'CHECKPOINT SAVED' : 'CHECKPOINT', 0, -cp.radius - 8);
+      ctx.restore();
+    }
+  }
+
+  _drawRepairCells(ctx, cells, time) {
+    for (const c of cells) {
+      if (c.collected) continue;
+      ctx.save();
+      ctx.translate(c.x, c.y + Math.sin(time * 3.2 + c.x) * 4);
+
+      ctx.fillStyle = 'rgba(24, 255, 214, 0.18)';
+      ctx.strokeStyle = '#18ffd6';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, c.radius || 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Medical / hull repair cross glyph
+      ctx.fillStyle = '#18ffd6';
+      ctx.fillRect(-2.5, -7, 5, 14);
+      ctx.fillRect(-7, -2.5, 14, 5);
+
+      ctx.font = '700 9px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('REPAIR CELL', 0, -(c.radius || 16) - 8);
+      ctx.restore();
+    }
   }
 
   _drawPowerNodes(ctx, nodes, time) {
@@ -1302,11 +1355,17 @@ export class GameRenderer {
       }
     }
 
-    // Safe Zones
+    // Safe Zones & uncollected Repair Cells
     ctx.strokeStyle = 'rgba(24, 255, 214, 0.65)';
     ctx.lineWidth = 1;
     for (const z of level.safeZones) {
       ctx.strokeRect(x0 + z.x * sx, y0 + z.y * sy, z.w * sx, z.h * sy);
+    }
+    ctx.fillStyle = '#18ffd6';
+    for (const c of level.repairCells || []) {
+      if (!c.collected) {
+        ctx.fillRect(x0 + c.x * sx - 1.5, y0 + c.y * sy - 1.5, 3, 3);
+      }
     }
 
     // Crushing Gradients
