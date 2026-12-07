@@ -312,6 +312,11 @@ export class GameEngine {
     this.dom.btnHudSonar.addEventListener('click', () => this.triggerSonarPing());
     this.dom.btnHudHint.addEventListener('click', () => this.toggleHint());
     this.dom.btnHudNotes.addEventListener('click', () => this.openFieldNotes());
+
+    document.getElementById('btn-ballast-l-dec').addEventListener('click', () => this._adjustBallast('left', -1));
+    document.getElementById('btn-ballast-l-inc').addEventListener('click', () => this._adjustBallast('left', 1));
+    document.getElementById('btn-ballast-r-dec').addEventListener('click', () => this._adjustBallast('right', -1));
+    document.getElementById('btn-ballast-r-inc').addEventListener('click', () => this._adjustBallast('right', 1));
     this.dom.btnHintExact.addEventListener('click', () => {
       this.hintState.tier = (this.hintState.tier % 3) + 1;
       this._renderHintBanner();
