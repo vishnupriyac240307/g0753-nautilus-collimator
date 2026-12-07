@@ -125,6 +125,8 @@ export class GameEngine {
       tutDesc: document.getElementById('tutorial-desc'),
       btnHudHint: document.getElementById('btn-hud-hint'),
       btnHudSonar: document.getElementById('btn-hud-sonar'),
+      btnHudCoolant: document.getElementById('btn-hud-coolant'),
+      btnGameoverCheckpoint: document.getElementById('btn-gameover-checkpoint'),
       hintBanner: document.getElementById('hint-banner'),
       hintTitle: document.getElementById('hint-title'),
       hintDesc: document.getElementById('hint-desc'),
@@ -255,6 +257,7 @@ export class GameEngine {
       this._setScreen('playing');
     });
 
+    this.dom.btnHudCoolant.addEventListener('click', () => this.triggerCryoCoolant());
     this.dom.btnHudSonar.addEventListener('click', () => this.triggerSonarPing());
     this.dom.btnHudHint.addEventListener('click', () => this.toggleHint());
     this.dom.btnHintExact.addEventListener('click', () => {
@@ -313,6 +316,11 @@ export class GameEngine {
     document.getElementById('btn-gameover-retry').addEventListener('click', () => {
       this.dom.dlgGameover.close();
       this.startLevel(this.currentLevelId, false);
+    });
+
+    this.dom.btnGameoverCheckpoint.addEventListener('click', () => {
+      this.dom.dlgGameover.close();
+      this.respawnAtCheckpoint();
     });
 
     document.getElementById('btn-gameover-menu').addEventListener('click', () => {
@@ -398,6 +406,8 @@ export class GameEngine {
         this._adjustBallast('right', e.shiftKey ? -1 : 1);
       } else if (code === 'KeyF' && !e.repeat) {
         this.triggerSonarPing();
+      } else if (code === 'KeyC' && !e.repeat) {
+        this.triggerCryoCoolant();
       } else if (code === 'KeyH' && !e.repeat) {
         this.toggleHint();
       }
@@ -531,6 +541,7 @@ export class GameEngine {
       cinematicActive: false,
       cinematicProgress: 0,
       activeObjective: getActiveObjective(level),
+      activeCheckpoint: null,
       sonarPing: {
         active: false,
         x: 0,
@@ -538,6 +549,15 @@ export class GameEngine {
         elapsed: 0,
         duration: 1.55,
         maxRadius: 960,
+        cooldown: 0
+      },
+      cryoPulse: {
+        active: false,
+        x: 0,
+        y: 0,
+        elapsed: 0,
+        duration: 0.75,
+        maxRadius: 175,
         cooldown: 0
       },
       camera: {
@@ -586,6 +606,14 @@ export class GameEngine {
             this.hintState.showExact = false;
             this._renderHintBanner();
           }
+        },
+        repairPicked: (cell) => {
+          this.sound.playRepairPickup();
+          this.renderer.spawnSpark(cell.x, cell.y, '#18ffd6', 18);
+        },
+        checkpointActivated: (cp) => {
+          this.sound.playCheckpoint();
+          this.renderer.spawnSpark(cp.x, cp.y, '#66f0ff', 16);
         }
       }
     };
@@ -625,6 +653,49 @@ export class GameEngine {
     } else {
       this._setScreen('playing');
     }
+  }
+
+  triggerCryoCoolant() {
+    if (!this.state || this.screen !== 'playing') return;
+    const { sub, level, cryoPulse } = this.state;
+    if (cryoPulse.cooldown > 0 || sub.energy < 25) return;
+
+    this.sound.ensureContext();
+    this.sound.playCryoPulse();
+    sub.energy = Math.max(0, sub.energy - 25);
+
+    cryoPulse.active = true;
+    cryoPulse.x = sub.x;
+    cryoPulse.y = sub.y;
+    cryoPulse.elapsed = 0;
+    cryoPulse.cooldown = 4.5;
+
+    for (const node of level.collimators) {
+      if (Math.hypot(node.x - sub.x, node.y - sub.y) <= cryoPulse.maxRadius + 20) {
+        node.coolantTimer = 6.5;
+        node.coolantStrength = 0.9;
+        this.renderer.spawnSpark(node.x, node.y, '#b2f7ff', 14);
+      }
+    }
+  }
+
+  respawnAtCheckpoint() {
+    if (!this.state || !this.state.activeCheckpoint) {
+      this.startLevel(this.currentLevelId, false);
+      return;
+    }
+    const { sub, activeCheckpoint } = this.state;
+    sub.x = activeCheckpoint.x;
+    sub.y = activeCheckpoint.y;
+    sub.vx = 0;
+    sub.vy = 0;
+    sub.health = 100;
+    sub.energy = 100;
+    sub.damageFlash = 0;
+    sub.pressureDanger = false;
+    this.sound.ensureContext();
+    this.sound.playCheckpoint();
+    this._setScreen('playing');
   }
 
   triggerSonarPing() {
@@ -799,6 +870,13 @@ export class GameEngine {
     this.dom.btnHudSonar.disabled = !sonarReady;
     this.dom.btnHudSonar.textContent = sonarReady ? 'Sonar [F]' : 'Scanning...';
 
+    const cryoReady = this.state.cryoPulse.cooldown <= 0 && sub.energy >= 25;
+    this.dom.btnHudCoolant.disabled = !cryoReady;
+    this.dom.btnHudCoolant.textContent =
+      this.state.cryoPulse.cooldown > 0
+        ? `Cryo ${Math.ceil(this.state.cryoPulse.cooldown)}s`
+        : 'Cryo [C]';
+
     // Pressure alert & vignette
     this.dom.alertStrip.hidden = !sub.pressureDanger && sub.health >= 25;
     if (sub.pressureDanger) {
@@ -843,6 +921,15 @@ export class GameEngine {
           this.state.sonarPing.elapsed += dt;
           if (this.state.sonarPing.elapsed >= this.state.sonarPing.duration) {
             this.state.sonarPing.active = false;
+          }
+        }
+        if (this.state.cryoPulse.cooldown > 0) {
+          this.state.cryoPulse.cooldown = Math.max(0, this.state.cryoPulse.cooldown - dt);
+        }
+        if (this.state.cryoPulse.active) {
+          this.state.cryoPulse.elapsed += dt;
+          if (this.state.cryoPulse.elapsed >= this.state.cryoPulse.duration) {
+            this.state.cryoPulse.active = false;
           }
         }
         this.renderer.updateFX(dt, this.state);
@@ -904,6 +991,7 @@ export class GameEngine {
       this.dom.gameoverReason.textContent = sub.pressureDanger
         ? 'A crushing depth gradient fractured the submersible pressure hull.'
         : 'Hull integrity dropped to zero from collision and thermal stress.';
+      this.dom.btnGameoverCheckpoint.hidden = !this.state.activeCheckpoint;
       this.dom.dlgGameover.showModal();
       return;
     }
