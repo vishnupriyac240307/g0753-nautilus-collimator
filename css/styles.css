@@ -769,6 +769,17 @@
     line-height: 1.4;
   }
 
+  .hint-mechanics {
+    margin-block-start: 0.35rem;
+    font-size: 0.8rem;
+    color: var(--cyan-300);
+    line-height: 1.38;
+  }
+
+  .hint-mechanics[hidden] {
+    display: none;
+  }
+
   .hint-exact {
     margin-block-start: 0.35rem;
     font-family: var(--font-mono);
