@@ -88,7 +88,7 @@ export class GameEngine {
 
     this.hintState = {
       open: false,
-      showExact: false,
+      tier: 1,
       lastTitle: ''
     };
 
@@ -139,10 +139,13 @@ export class GameEngine {
       btnHudCoolant: document.getElementById('btn-hud-coolant'),
       btnGameoverCheckpoint: document.getElementById('btn-gameover-checkpoint'),
       hintBanner: document.getElementById('hint-banner'),
+      hintStageTag: document.getElementById('hint-stage-tag'),
       hintTitle: document.getElementById('hint-title'),
       hintDesc: document.getElementById('hint-desc'),
+      hintMechanics: document.getElementById('hint-mechanics'),
       hintExact: document.getElementById('hint-exact'),
       btnHintExact: document.getElementById('btn-hint-exact'),
+      btnHintLocate: document.getElementById('btn-hint-locate'),
       btnHintClose: document.getElementById('btn-hint-close'),
 
       // Dialogs
@@ -304,8 +307,12 @@ export class GameEngine {
     this.dom.btnHudSonar.addEventListener('click', () => this.triggerSonarPing());
     this.dom.btnHudHint.addEventListener('click', () => this.toggleHint());
     this.dom.btnHintExact.addEventListener('click', () => {
-      this.hintState.showExact = !this.hintState.showExact;
+      this.hintState.tier = (this.hintState.tier % 3) + 1;
       this._renderHintBanner();
+    });
+    this.dom.btnHintLocate.addEventListener('click', () => {
+      this.triggerSonarPing();
+      this.showToast('CLUE TARGETS HIGHLIGHTED ON MAP');
     });
     this.dom.btnHintClose.addEventListener('click', () => this.toggleHint(false));
     document.getElementById('btn-hud-pause').addEventListener('click', () => this.togglePause());
@@ -592,6 +599,7 @@ export class GameEngine {
       cinematicActive: false,
       cinematicProgress: 0,
       activeObjective: getActiveObjective(level),
+      clueHighlightIds: [],
       activeCheckpoint: null,
       sonarPing: {
         active: false,
@@ -647,7 +655,7 @@ export class GameEngine {
           this.renderer.spawnSpark(pnode.x, pnode.y, '#18ffd6', 16);
           this.showToast(`POWER RESTORED: ${pnode.label}`);
           if (this.hintState.open) {
-            this.hintState.showExact = false;
+            this.hintState.tier = 1;
             this._renderHintBanner();
           }
         },
@@ -656,7 +664,7 @@ export class GameEngine {
           this.renderer.spawnSpark(target.x, target.y, '#18ffd6', 22);
           this.showToast(`APERTURE LOCKED: ${target.label}`);
           if (this.hintState.open) {
-            this.hintState.showExact = false;
+            this.hintState.tier = 1;
             this._renderHintBanner();
           }
         },
@@ -771,11 +779,9 @@ export class GameEngine {
     if (!this.state) return;
     const nextOpen = typeof force === 'boolean' ? force : !this.hintState.open;
     this.hintState.open = nextOpen;
+    this.hintState.tier = 1;
     if (nextOpen) {
-      this.hintState.showExact = false;
       this.state.hintsUsed += 1;
-    } else {
-      this.hintState.showExact = false;
     }
     this.dom.btnHudHint.setAttribute('aria-expanded', String(nextOpen));
     this._renderHintBanner();
@@ -784,19 +790,30 @@ export class GameEngine {
   _renderHintBanner() {
     if (!this.hintState.open || !this.state) {
       this.dom.hintBanner.hidden = true;
+      if (this.state) this.state.clueHighlightIds = [];
       return;
     }
     const hint = getLevelHint(this.state.level);
     if (this.hintState.lastTitle !== hint.title) {
       this.hintState.lastTitle = hint.title;
-      this.hintState.showExact = false;
+      this.hintState.tier = 1;
     }
+    const tier = this.hintState.tier;
+    this.state.clueHighlightIds = hint.targetNodeIds || [];
+
     this.dom.hintBanner.hidden = false;
+    this.dom.hintStageTag.textContent = `CLUE ${tier}/3`;
     this.dom.hintTitle.textContent = hint.title;
     this.dom.hintDesc.textContent = hint.clue;
+
+    this.dom.hintMechanics.textContent = hint.mechanicsTip || '';
+    this.dom.hintMechanics.hidden = tier < 2 || !hint.mechanicsTip;
+
     this.dom.hintExact.textContent = hint.exactSolution;
-    this.dom.hintExact.hidden = !this.hintState.showExact;
-    this.dom.btnHintExact.textContent = this.hintState.showExact ? 'Hide Settings' : 'Show Settings';
+    this.dom.hintExact.hidden = tier < 3;
+
+    this.dom.btnHintExact.textContent =
+      tier === 1 ? 'Mechanics Tip' : tier === 2 ? 'Show Exact' : 'Reset Clues';
   }
 
   togglePause() {
