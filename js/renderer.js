@@ -47,6 +47,50 @@ const THEME_PALETTES = {
   }
 };
 
+const USER_THEME_OVERRIDES = {
+  abyssal: null,
+  violet: {
+    top: '#12072b',
+    mid: '#0a041a',
+    bot: '#04010c',
+    ray: 'rgba(199, 125, 255, 0.07)',
+    silhouette: 'rgba(34, 15, 74, 0.58)',
+    wallTop: '#24144b',
+    wallBot: '#110826',
+    wallTrim: '#9d4edd'
+  },
+  thermal: {
+    top: '#1d0b06',
+    mid: '#110604',
+    bot: '#080201',
+    ray: 'rgba(255, 158, 0, 0.065)',
+    silhouette: 'rgba(54, 21, 10, 0.56)',
+    wallTop: '#3a1a0e',
+    wallBot: '#1c0b05',
+    wallTrim: '#ff7043'
+  },
+  emerald: {
+    top: '#032319',
+    mid: '#02150f',
+    bot: '#010a07',
+    ray: 'rgba(128, 255, 219, 0.065)',
+    silhouette: 'rgba(8, 54, 41, 0.55)',
+    wallTop: '#0d3d2f',
+    wallBot: '#062018',
+    wallTrim: '#2ec4b6'
+  },
+  'high-contrast': {
+    top: '#020612',
+    mid: '#010308',
+    bot: '#000000',
+    ray: 'rgba(0, 245, 255, 0.08)',
+    silhouette: 'rgba(12, 26, 54, 0.65)',
+    wallTop: '#0f2342',
+    wallBot: '#050c1a',
+    wallTrim: '#00f5ff'
+  }
+};
+
 export class GameRenderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -54,6 +98,7 @@ export class GameRenderer {
     this.width = 1280;
     this.height = 720;
     this.dpr = 1;
+    this.userTheme = 'abyssal';
 
     this.ambientParticles = Array.from({ length: 95 }, () => ({
       x: Math.random() * 2600,
@@ -75,6 +120,14 @@ export class GameRenderer {
 
     this.bubbles = [];
     this.sparks = [];
+  }
+
+  setTheme(themeName) {
+    this.userTheme = USER_THEME_OVERRIDES[themeName] !== undefined ? themeName : 'abyssal';
+  }
+
+  _resolvePalette(levelTheme) {
+    return USER_THEME_OVERRIDES[this.userTheme] || THEME_PALETTES[levelTheme] || THEME_PALETTES.entry;
   }
 
   resize() {
@@ -147,15 +200,16 @@ export class GameRenderer {
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
 
+    const menuPalette = this._resolvePalette('entry');
     const grad = ctx.createLinearGradient(0, 0, 0, this.height);
-    grad.addColorStop(0, '#041c3c');
-    grad.addColorStop(0.55, '#030f24');
-    grad.addColorStop(1, '#01050d');
+    grad.addColorStop(0, menuPalette.top);
+    grad.addColorStop(0.55, menuPalette.mid);
+    grad.addColorStop(1, menuPalette.bot);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    this._drawGodRays(ctx, time, THEME_PALETTES.entry.ray, 0);
-    this._drawParallaxRuins(ctx, time * 12, THEME_PALETTES.entry.silhouette);
+    this._drawGodRays(ctx, time, menuPalette.ray, 0);
+    this._drawParallaxRuins(ctx, time * 12, menuPalette.silhouette);
     this._drawJellyfish(ctx, time, 0, 0);
     this._drawAmbientParticles(ctx, time, 0, 0, this.width, this.height);
 
@@ -183,7 +237,7 @@ export class GameRenderer {
   renderGame(state) {
     const ctx = this.ctx;
     const { level, sub, camera, time, reducedFx } = state;
-    const palette = THEME_PALETTES[level.theme] || THEME_PALETTES.entry;
+    const palette = this._resolvePalette(level.theme);
 
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
