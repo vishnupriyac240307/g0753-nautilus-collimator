@@ -105,6 +105,9 @@
         </section>
 
         <div class="hud-controls-top">
+          <button type="button" id="btn-hud-coolant" class="btn btn-secondary btn-sm" title="Vent Cryo-Coolant Pulse [C]">
+            Cryo [C]
+          </button>
           <button type="button" id="btn-hud-sonar" class="btn btn-secondary btn-sm" title="Active Sonar Ping [F]">
             Sonar [F]
           </button>
@@ -210,6 +213,7 @@
           <span><kbd>Q</kbd> <kbd>E</kbd> Ballast</span>
           <span><kbd>Space</kbd> Beam</span>
           <span><kbd>Mouse</kbd> Aim</span>
+          <span><kbd>C</kbd> Cryo</span>
           <span><kbd>F</kbd> Sonar</span>
           <span><kbd>H</kbd> Hint</span>
         </section>
@@ -362,7 +366,8 @@
         <p id="gameover-reason" class="dialog-copy">Extreme hydrostatic pressure overwhelmed the submersible.</p>
         <div class="dialog-actions">
           <button type="button" id="btn-gameover-menu" class="btn btn-secondary">Main Menu</button>
-          <button type="button" id="btn-gameover-retry" class="btn btn-primary" autofocus>Retry Sector</button>
+          <button type="button" id="btn-gameover-retry" class="btn btn-secondary">Restart Sector</button>
+          <button type="button" id="btn-gameover-checkpoint" class="btn btn-primary" hidden autofocus>Respawn at Checkpoint</button>
         </div>
       </div>
     </dialog>

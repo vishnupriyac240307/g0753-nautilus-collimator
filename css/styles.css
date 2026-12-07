@@ -552,10 +552,10 @@
   .hud-controls-legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.55rem 0.75rem;
-    font-size: 0.73rem;
+    gap: 0.45rem 0.7rem;
+    font-size: 0.72rem;
     color: var(--text-muted);
-    max-inline-size: 270px;
+    max-inline-size: 325px;
   }
 
   kbd {
