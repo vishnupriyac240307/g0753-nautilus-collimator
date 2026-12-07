@@ -126,6 +126,7 @@ export class GameEngine {
       beamWidth: document.getElementById('hud-beam-width'),
       targetsVal: document.getElementById('hud-targets-val'),
       alignBar: document.getElementById('hud-align-bar'),
+      alignCoach: document.getElementById('hud-align-coach'),
       alertStrip: document.getElementById('hud-alert'),
       toastBanner: document.getElementById('hud-toast'),
 
@@ -932,6 +933,22 @@ export class GameEngine {
     this.dom.beamWidth.textContent = `${shownWidth.toFixed(1)} px`;
     this.dom.targetsVal.textContent = `${lockedCount} / ${totalTargets}`;
     this.dom.alignBar.style.setProperty('--pct', `${Math.round(this.state.hudAlignProgress * 100)}%`);
+
+    if (coupledNode?.optics) {
+      const opt = coupledNode.optics;
+      const steerDeg = Math.round(((opt.effL - opt.effR) * 14));
+      if (opt.outWidth > 14.5) {
+        this.dom.alignCoach.textContent = (hotL || hotR)
+          ? `Thermal heat widening ray! Compress Q/E or press [C] Cryo.`
+          : `Ray too wide (${opt.outWidth.toFixed(0)}px > 14px): compress Q & E.`;
+      } else {
+        this.dom.alignCoach.textContent = `Collimated (${opt.outWidth.toFixed(0)}px ✓) • Deflection ${steerDeg >= 0 ? '+' : ''}${steerDeg}°`;
+      }
+    } else if (sub.inSafeZone) {
+      this.dom.alignCoach.textContent = 'Safe Zone active: recharging hull & beam energy.';
+    } else {
+      this.dom.alignCoach.textContent = 'Enter a Collimator ring to tune Q/E or press [H] for clues.';
+    }
 
     if (sub.overheated) {
       this.dom.beamStatus.textContent = 'RECHARGING';
