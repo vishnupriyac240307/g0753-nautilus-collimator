@@ -350,6 +350,28 @@ export class SoundEngine {
     });
   }
 
+  playSonarPing() {
+    if (!this.ensureContext()) return;
+    const now = this.ctx.currentTime;
+    // Primary hydrophone ping + subtle abyssal echo
+    [0, 0.24].forEach((offset, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      const t = now + offset;
+      const peak = idx === 0 ? 0.14 : 0.045;
+      osc.frequency.setValueAtTime(1320, t);
+      osc.frequency.exponentialRampToValueAtTime(1240, t + 0.45);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(peak, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.62);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(t);
+      osc.stop(t + 0.65);
+    });
+  }
+
   playVictoryFanfare() {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;

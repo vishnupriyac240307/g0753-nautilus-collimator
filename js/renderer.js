@@ -231,6 +231,7 @@ export class GameRenderer {
     this._drawParticleBeams(ctx, state.beamSegments, time);
     this._drawSubmarine(ctx, sub, time, state.input);
     this._drawBubblesAndSparks(ctx);
+    this._drawSonarPulse(ctx, state);
 
     if (state.cinematicActive) {
       this._drawCoreAwakeningCinematic(ctx, level, state.cinematicProgress, time);
@@ -246,6 +247,12 @@ export class GameRenderer {
       const a = Math.min(0.11, Math.abs(state.ambientTemp.shift) * 0.08);
       ctx.fillStyle = state.ambientTemp.shift > 0 ? `rgba(255, 87, 34, ${a})` : `rgba(0, 229, 255, ${a})`;
       ctx.fillRect(0, 0, this.width, this.height);
+    }
+
+    // Navigation & Situational Awareness overlays (skip during finale cinematic)
+    if (!state.cinematicActive) {
+      this._drawOffscreenObjectiveMarker(ctx, state);
+      this._drawSonarMinimap(ctx, state);
     }
 
     ctx.restore();
@@ -1010,6 +1017,279 @@ export class GameRenderer {
       ctx.lineTo(c.x + Math.cos(a) * 900 * progress, c.y + Math.sin(a) * 900 * progress);
       ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  _drawSonarPulse(ctx, state) {
+    const ping = state.sonarPing;
+    if (!ping || !ping.active) return;
+
+    const progress = ping.elapsed / ping.duration;
+    const radius = progress * ping.maxRadius;
+    const alpha = Math.max(0, 1 - progress);
+
+    ctx.save();
+    // Expanding primary acoustic wave + echo trail
+    for (let rIdx = 0; rIdx < 2; rIdx++) {
+      const r = radius - rIdx * 55;
+      if (r <= 4) continue;
+      ctx.strokeStyle = rIdx === 0 ? `rgba(24, 255, 214, ${alpha * 0.85})` : `rgba(0, 229, 255, ${alpha * 0.45})`;
+      ctx.lineWidth = rIdx === 0 ? 3 : 1.5;
+      ctx.beginPath();
+      ctx.arc(ping.x, ping.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Highlight world features as the wave sweeps past them
+    const { level } = state;
+    const band = 130;
+    const pingItems = [
+      ...level.powerNodes.map((p) => ({ x: p.x, y: p.y, color: p.activated ? '#18ffd6' : '#ffb300', label: p.label })),
+      ...level.targets.map((t) => ({ x: t.x, y: t.y, color: t.locked ? '#18ffd6' : '#ffb300', label: t.label })),
+      ...level.safeZones.map((z) => ({ x: z.x + z.w / 2, y: z.y + z.h / 2, color: '#18ffd6', label: z.label || 'SAFE ZONE' })),
+      ...level.gradients.map((g) => ({ x: g.x + g.w / 2, y: g.y + g.h / 2, color: '#ff3b5c', label: g.label || 'CRUSH ZONE' }))
+    ];
+    if (level.exitZone) {
+      pingItems.push({ x: level.exitZone.x, y: level.exitZone.y, color: '#18ffd6', label: level.exitZone.label });
+    }
+
+    for (const item of pingItems) {
+      const d = Math.hypot(item.x - ping.x, item.y - ping.y);
+      const delta = Math.abs(d - radius);
+      if (delta < band) {
+        const hitAlpha = (1 - delta / band) * alpha;
+        ctx.strokeStyle = item.color;
+        ctx.globalAlpha = hitAlpha;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(item.x, item.y, 38 + (1 - hitAlpha) * 14, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = item.color;
+        ctx.font = '700 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`◈ ${item.label}`, item.x, item.y - 44);
+      }
+    }
+    ctx.restore();
+  }
+
+  _drawOffscreenObjectiveMarker(ctx, state) {
+    const obj = state.activeObjective;
+    if (!obj) return;
+
+    const { camera, sub, time } = state;
+    const sx = obj.x - camera.x;
+    const sy = obj.y - camera.y;
+
+    // Only draw edge chevron when objective is off-screen (with safe inner HUD margin)
+    const padX = 48;
+    const padTop = 108;
+    const padBot = 108;
+    const inView =
+      sx >= padX &&
+      sx <= this.width - padX &&
+      sy >= padTop &&
+      sy <= this.height - padBot;
+
+    if (inView) {
+      // If sonar was just pinged, draw a brief subtle reticle on the in-view objective too
+      if (state.sonarPing?.active) {
+        const a = Math.max(0, 1 - state.sonarPing.elapsed / state.sonarPing.duration);
+        ctx.save();
+        ctx.strokeStyle = obj.kind === 'exit' ? '#18ffd6' : '#ffb300';
+        ctx.globalAlpha = a * 0.85;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 36 + Math.sin(time * 8) * 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      return;
+    }
+
+    const cx = this.width * 0.5;
+    const cy = this.height * 0.5;
+    const angle = Math.atan2(sy - cy, sx - cx);
+    const maxRx = cx - padX;
+    const maxRy = cy - padTop;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const tX = Math.abs(cos) > 1e-4 ? maxRx / Math.abs(cos) : Infinity;
+    const tY = Math.abs(sin) > 1e-4 ? maxRy / Math.abs(sin) : Infinity;
+    const t = Math.min(tX, tY);
+
+    const mx = cx + cos * t;
+    const my = Math.max(padTop, Math.min(this.height - padBot, cy + sin * t));
+    const distM = Math.round(Math.hypot(obj.x - sub.x, obj.y - sub.y) * 0.5);
+    const color = obj.kind === 'exit' ? '#18ffd6' : '#ffb300';
+
+    ctx.save();
+    // Directional arrow
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(angle);
+    const pulse = 1 + Math.sin(time * 6) * 0.12;
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(12, 0);
+    ctx.lineTo(-8, -8);
+    ctx.lineTo(-4, 0);
+    ctx.lineTo(-8, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Label pill pulled cleanly inward so it never obscures the edge chevron
+    const lx = Math.max(108, Math.min(this.width - 108, mx - cos * 82));
+    const ly = Math.max(padTop + 14, Math.min(this.height - padBot - 14, my - sin * 34));
+    const text = `${obj.label} (${distM}m)`;
+    ctx.font = '700 10px monospace';
+    const tw = ctx.measureText(text).width + 14;
+    ctx.fillStyle = 'rgba(4, 14, 32, 0.86)';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(lx - tw / 2, ly - 10, tw, 20, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, lx, ly + 0.5);
+    ctx.restore();
+  }
+
+  _drawSonarMinimap(ctx, state) {
+    if (this.width < 680 || this.height < 480) return;
+
+    const { level, sub, camera, time, activeObjective, sonarPing } = state;
+    const mapW = 186;
+    const mapH = Math.round((level.height / level.width) * mapW);
+    const x0 = this.width - mapW - 16;
+    const y0 = this.height - mapH - 114;
+    const sx = mapW / level.width;
+    const sy = mapH / level.height;
+
+    ctx.save();
+
+    // Radar housing panel
+    ctx.fillStyle = 'rgba(3, 12, 28, 0.82)';
+    ctx.strokeStyle = 'rgba(0, 229, 255, 0.36)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x0 - 4, y0 - 20, mapW + 8, mapH + 24, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#66f0ff';
+    ctx.font = '700 9px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('TACTICAL SONAR', x0 + 2, y0 - 7);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#93b7d4';
+    ctx.fillText(`${level.code}`, x0 + mapW - 2, y0 - 7);
+
+    // Clip radar interior
+    ctx.beginPath();
+    ctx.rect(x0, y0, mapW, mapH);
+    ctx.clip();
+
+    // Subtle radar grid
+    ctx.strokeStyle = 'rgba(0, 229, 255, 0.1)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x0 + mapW / 2, y0);
+    ctx.lineTo(x0 + mapW / 2, y0 + mapH);
+    ctx.moveTo(x0, y0 + mapH / 2);
+    ctx.lineTo(x0 + mapW, y0 + mapH / 2);
+    ctx.stroke();
+
+    // Walls & closed doors
+    ctx.fillStyle = '#1b3d63';
+    for (const w of level.walls) {
+      ctx.fillRect(x0 + w.x * sx, y0 + w.y * sy, Math.max(1.5, w.w * sx), Math.max(1.5, w.h * sy));
+    }
+    for (const d of level.doors) {
+      if (d.openProgress < 0.85) {
+        ctx.fillStyle = '#ffb300';
+        ctx.fillRect(x0 + d.x * sx, y0 + d.y * sy, Math.max(2, d.w * sx), Math.max(2, d.h * sy));
+      }
+    }
+
+    // Safe Zones
+    ctx.strokeStyle = 'rgba(24, 255, 214, 0.65)';
+    ctx.lineWidth = 1;
+    for (const z of level.safeZones) {
+      ctx.strokeRect(x0 + z.x * sx, y0 + z.y * sy, z.w * sx, z.h * sy);
+    }
+
+    // Crushing Gradients
+    for (const g of level.gradients) {
+      const active = g._activeNow !== false;
+      ctx.fillStyle = active ? 'rgba(255, 59, 92, 0.52)' : 'rgba(157, 78, 221, 0.22)';
+      ctx.fillRect(x0 + g.x * sx, y0 + g.y * sy, Math.max(2, g.w * sx), Math.max(2, g.h * sy));
+    }
+
+    // Power Nodes & Targets
+    for (const p of level.powerNodes) {
+      ctx.fillStyle = p.activated ? '#18ffd6' : '#ffb300';
+      ctx.beginPath();
+      ctx.arc(x0 + p.x * sx, y0 + p.y * sy, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const t of level.targets) {
+      ctx.fillStyle = t.locked ? '#18ffd6' : '#ffb300';
+      ctx.beginPath();
+      ctx.arc(x0 + t.x * sx, y0 + t.y * sy, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Exit Airlock / Core
+    if (level.exitZone) {
+      ctx.strokeStyle = '#18ffd6';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(x0 + level.exitZone.x * sx, y0 + level.exitZone.y * sy, 4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Active objective highlight ring
+    if (activeObjective) {
+      const pulseR = 5 + Math.sin(time * 6) * 1.8;
+      ctx.strokeStyle = activeObjective.kind === 'exit' ? '#18ffd6' : '#ffe082';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(x0 + activeObjective.x * sx, y0 + activeObjective.y * sy, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Active Sonar wave synced on minimap
+    if (sonarPing?.active) {
+      const prog = sonarPing.elapsed / sonarPing.duration;
+      ctx.strokeStyle = `rgba(24, 255, 214, ${Math.max(0, 1 - prog)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(x0 + sonarPing.x * sx, y0 + sonarPing.y * sy, prog * sonarPing.maxRadius * sx, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Current camera frame
+    ctx.strokeStyle = 'rgba(232, 246, 255, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x0 + camera.x * sx, y0 + camera.y * sy, this.width * sx, this.height * sy);
+
+    // Submarine blip
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(x0 + sub.x * sx, y0 + sub.y * sy, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#00e5ff';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
     ctx.restore();
   }
 }

@@ -345,6 +345,43 @@ export function createLevel(levelId) {
 }
 
 /**
+ * Returns the primary next navigation objective for directional pings and radar.
+ */
+export function getActiveObjective(level) {
+  const findPower = (id) => level.powerNodes.find((p) => p.id === id);
+  const findTarget = (id) => level.targets.find((t) => t.id === id);
+
+  if (level.id === 1) {
+    if (!findPower('p1')?.activated) return { ...findPower('p1'), kind: 'power' };
+    if (!findTarget('t1')?.locked) return { ...findTarget('t1'), kind: 'target' };
+    if (!findTarget('t2')?.locked) return { ...findTarget('t2'), kind: 'target' };
+    return level.exitZone ? { ...level.exitZone, kind: 'exit' } : null;
+  }
+
+  if (level.id === 2) {
+    if (!findTarget('t1')?.locked) return { ...findTarget('t1'), kind: 'target' };
+    if (!findTarget('t2')?.locked) return { ...findTarget('t2'), kind: 'target' };
+    return level.exitZone ? { ...level.exitZone, kind: 'exit' } : null;
+  }
+
+  if (level.id === 3) {
+    if (!findPower('p1')?.activated) return { ...findPower('p1'), kind: 'power' };
+    if (!findTarget('t1')?.locked) return { ...findTarget('t1'), kind: 'target' };
+    if (!findPower('p2')?.activated) return { ...findPower('p2'), kind: 'power' };
+    if (!findTarget('t2')?.locked) return { ...findTarget('t2'), kind: 'target' };
+    if (!findTarget('t3')?.locked) return { ...findTarget('t3'), kind: 'target' };
+    return level.exitZone ? { ...level.exitZone, kind: 'exit' } : null;
+  }
+
+  if (!findPower('p1')?.activated) return { ...findPower('p1'), kind: 'power' };
+  if (!findTarget('t1')?.locked) return { ...findTarget('t1'), kind: 'target' };
+  if (!findPower('p2')?.activated) return { ...findPower('p2'), kind: 'power' };
+  if (!findTarget('t2')?.locked) return { ...findTarget('t2'), kind: 'target' };
+  if (!findTarget('t3')?.locked) return { ...findTarget('t3'), kind: 'target' };
+  return level.coreCenter ? { ...level.coreCenter, label: 'NAUTILUS CORE', kind: 'exit' } : null;
+}
+
+/**
  * Returns a progressive, state-aware hint for the player's current bottleneck.
  */
 export function getLevelHint(level) {

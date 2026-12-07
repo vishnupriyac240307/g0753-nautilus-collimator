@@ -1,4 +1,4 @@
-import { LEVEL_METADATA, createLevel, getLevelHint } from './levels.js';
+import { LEVEL_METADATA, createLevel, getLevelHint, getActiveObjective } from './levels.js';
 import { clamp, stepVehiclePhysics, solveParticleBeams } from './physics.js';
 import { GameRenderer } from './renderer.js';
 import { SoundEngine } from './audio.js';
@@ -124,6 +124,7 @@ export class GameEngine {
       tutTitle: document.getElementById('tutorial-title'),
       tutDesc: document.getElementById('tutorial-desc'),
       btnHudHint: document.getElementById('btn-hud-hint'),
+      btnHudSonar: document.getElementById('btn-hud-sonar'),
       hintBanner: document.getElementById('hint-banner'),
       hintTitle: document.getElementById('hint-title'),
       hintDesc: document.getElementById('hint-desc'),
@@ -254,6 +255,7 @@ export class GameEngine {
       this._setScreen('playing');
     });
 
+    this.dom.btnHudSonar.addEventListener('click', () => this.triggerSonarPing());
     this.dom.btnHudHint.addEventListener('click', () => this.toggleHint());
     this.dom.btnHintExact.addEventListener('click', () => {
       this.hintState.showExact = !this.hintState.showExact;
@@ -394,6 +396,8 @@ export class GameEngine {
         this._adjustBallast('left', e.shiftKey ? -1 : 1);
       } else if (code === 'KeyE' && !e.repeat) {
         this._adjustBallast('right', e.shiftKey ? -1 : 1);
+      } else if (code === 'KeyF' && !e.repeat) {
+        this.triggerSonarPing();
       } else if (code === 'KeyH' && !e.repeat) {
         this.toggleHint();
       }
@@ -526,6 +530,16 @@ export class GameEngine {
       subBeamWidth: 18,
       cinematicActive: false,
       cinematicProgress: 0,
+      activeObjective: getActiveObjective(level),
+      sonarPing: {
+        active: false,
+        x: 0,
+        y: 0,
+        elapsed: 0,
+        duration: 1.55,
+        maxRadius: 960,
+        cooldown: 0
+      },
       camera: {
         x: clamp(level.spawn.x - this.renderer.width * 0.5, 0, Math.max(0, level.width - this.renderer.width)),
         y: clamp(level.spawn.y - this.renderer.height * 0.5, 0, Math.max(0, level.height - this.renderer.height))
@@ -611,6 +625,20 @@ export class GameEngine {
     } else {
       this._setScreen('playing');
     }
+  }
+
+  triggerSonarPing() {
+    if (!this.state || this.screen !== 'playing') return;
+    const ping = this.state.sonarPing;
+    if (ping.cooldown > 0) return;
+
+    this.sound.ensureContext();
+    this.sound.playSonarPing();
+    ping.active = true;
+    ping.x = this.state.sub.x;
+    ping.y = this.state.sub.y;
+    ping.elapsed = 0;
+    ping.cooldown = 1.6;
   }
 
   toggleHint(force) {
@@ -767,6 +795,10 @@ export class GameEngine {
       this.dom.beamStatus.className = 'badge badge-amber';
     }
 
+    const sonarReady = this.state.sonarPing.cooldown <= 0;
+    this.dom.btnHudSonar.disabled = !sonarReady;
+    this.dom.btnHudSonar.textContent = sonarReady ? 'Sonar [F]' : 'Scanning...';
+
     // Pressure alert & vignette
     this.dom.alertStrip.hidden = !sub.pressureDanger && sub.health >= 25;
     if (sub.pressureDanger) {
@@ -803,6 +835,16 @@ export class GameEngine {
 
         stepVehiclePhysics(this.state, this.input, dt);
         solveParticleBeams(this.state, dt);
+        this.state.activeObjective = getActiveObjective(this.state.level);
+        if (this.state.sonarPing.cooldown > 0) {
+          this.state.sonarPing.cooldown = Math.max(0, this.state.sonarPing.cooldown - dt);
+        }
+        if (this.state.sonarPing.active) {
+          this.state.sonarPing.elapsed += dt;
+          if (this.state.sonarPing.elapsed >= this.state.sonarPing.duration) {
+            this.state.sonarPing.active = false;
+          }
+        }
         this.renderer.updateFX(dt, this.state);
         this._updateCamera(dt);
         this._updateTutorial();
