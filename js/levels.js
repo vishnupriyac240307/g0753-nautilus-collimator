@@ -425,27 +425,35 @@ export function getLevelHint(level) {
         return {
           title: 'Step 1: Power Up the Primary Emitter',
           clue: 'Aim your Mouse cursor upward at RELAY A above the Launch Bay and hold Space until its ring charges to 100%.',
-          exactSolution: 'Exact Action: Aim at RELAY A and hold Space (~1s) to turn Emitter 1 online.'
+          mechanicsTip: 'Your vehicle turret tracks your mouse cursor. Holding Space fires a particle beam that energizes offline relays.',
+          exactSolution: 'Exact Action: Aim at RELAY A and hold Space (~1s) to turn Emitter 1 online.',
+          targetNodeIds: ['p1']
         };
       }
       if (!isLocked('t1')) {
         return {
           title: 'Step 2: Narrow the Beam at NODE A1',
           clue: 'Hover inside NODE A1’s dashed ring and press Q and E equally to compress both chambers until Ray Width drops to 14 px or less.',
-          exactSolution: 'Exact Chambers: NODE A1 → Q:3, E:3 (or Q:2, E:2) to lock GATE APERTURE.'
+          mechanicsTip: 'Equal Q & E compression narrows beam width without tilting the beam angle.',
+          exactSolution: 'Exact Chambers: NODE A1 → Q:3, E:3 (or Q:2, E:2) to lock GATE APERTURE.',
+          targetNodeIds: ['c1', 't1']
         };
       }
       if (!isLocked('t2')) {
         return {
           title: 'Step 3: Two-Node Deflection Chain',
           clue: 'Pass through the opened bulkhead, dock at NODE B1 to angle the beam slightly downward (+14°) into NODE B2, then compress NODE B2 straight down into STATION CORE.',
-          exactSolution: 'Exact Chambers: NODE B1 → Q:3, E:2  |  NODE B2 → Q:3, E:3.'
+          mechanicsTip: 'Setting Q one step higher than E steers the outgoing ray +14° downward.',
+          exactSolution: 'Exact Chambers: NODE B1 → Q:3, E:2  |  NODE B2 → Q:3, E:3.',
+          targetNodeIds: ['c2', 'c3', 't2']
         };
       }
       return {
         title: 'Final Step: Dock at Research Station',
         clue: 'All apertures are synchronized! Pilot your submersible to the glowing RESEARCH STATION AIRLOCK at the bottom-right.',
-        exactSolution: 'Destination: Bottom-right Airlock (x:1680, y:610).'
+        mechanicsTip: 'Use S and D thrusters to descend smoothly into the glowing airlock ring.',
+        exactSolution: 'Destination: Bottom-right Airlock (x:1680, y:610).',
+        targetNodeIds: []
       };
 
     case 2:
@@ -453,20 +461,26 @@ export function getLevelHint(level) {
         return {
           title: 'Upper Corridor: Counter Vent Heat & Pulse',
           clue: 'Shelter in SAFE ALCOVE until the pulsing Crush Zone goes dormant, push past the headwind current to UPPER NODE, and increase E compression to counter the hot vent below.',
-          exactSolution: 'Exact Chambers: UPPER NODE → Q:2, E:3 to lock HATCH LOCK.'
+          mechanicsTip: 'Thermal vents expand nearby chambers. Press C (Cryo-Coolant) or over-compress E to compensate.',
+          exactSolution: 'Exact Chambers: UPPER NODE → Q:2, E:3 to lock HATCH LOCK.',
+          targetNodeIds: ['c1', 't1']
         };
       }
       if (!isLocked('t2')) {
         return {
           title: 'Lower Corridor: Chain Through Sweeper',
           clue: 'Drop through the opened hatch and wait in PRESSURE SHELTER while the sweeping Crush Zone passes. Link RELAY C2 (+14° down-right) into RELAY C3, then compress RELAY C3 down.',
-          exactSolution: 'Exact Chambers: RELAY C2 → Q:3, E:2  |  RELAY C3 → Q:3, E:3.'
+          mechanicsTip: 'Watch the Tactical Sonar minimap to time the moving gradient sweep between chambers.',
+          exactSolution: 'Exact Chambers: RELAY C2 → Q:3, E:2  |  RELAY C3 → Q:3, E:3.',
+          targetNodeIds: ['c2', 'c3', 't2']
         };
       }
       return {
         title: 'Exit Unlocked: Reach Corridor Airlock',
         clue: 'Both corridor apertures are locked! Navigate past RELAY C3 to the CORRIDOR AIRLOCK on the far right.',
-        exactSolution: 'Destination: Far-right lower Airlock (x:2050, y:635).'
+        mechanicsTip: 'Ride the lower cross-current smoothly toward the eastern exit.',
+        exactSolution: 'Destination: Far-right lower Airlock (x:2050, y:635).',
+        targetNodeIds: []
       };
 
     case 3:
