@@ -414,8 +414,11 @@
 
   .hud-controls-top {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.4rem;
+    max-inline-size: 375px;
     pointer-events: auto;
   }
 
@@ -1192,5 +1195,27 @@
     font-family: var(--font-mono);
     font-size: 1.05rem;
     color: var(--teal-400);
+  }
+}
+
+@layer utilities {
+  select:focus-visible,
+  input:focus-visible,
+  .btn-mini-step:focus-visible,
+  .touch-btn:focus-visible {
+    outline: 2px solid var(--teal-400);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu-panel,
+    .hud-toast,
+    .hud-alert {
+      animation: none;
+    }
+
+    .btn::after {
+      display: none;
+    }
   }
 }
