@@ -609,6 +609,22 @@ export class GameRenderer {
       ctx.fillStyle = grad;
       ctx.fillRect(w.x, w.y, w.w, w.h);
 
+      // Industrial plate seams & subtle rivets
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.lineWidth = 1;
+      for (let px = w.x + 80; px < w.x + w.w - 10; px += 80) {
+        ctx.beginPath();
+        ctx.moveTo(px, w.y + 4);
+        ctx.lineTo(px, w.y + w.h - 4);
+        ctx.stroke();
+      }
+      for (let py = w.y + 80; py < w.y + w.h - 10; py += 80) {
+        ctx.beginPath();
+        ctx.moveTo(w.x + 4, py);
+        ctx.lineTo(w.x + w.w - 4, py);
+        ctx.stroke();
+      }
+
       ctx.strokeStyle = palette.wallTrim;
       ctx.lineWidth = 2;
       ctx.strokeRect(w.x + 1, w.y + 1, w.w - 2, w.h - 2);
@@ -625,6 +641,22 @@ export class GameRenderer {
       const rh = d.horizontal ? d.h : closedSpan;
       ctx.fillStyle = '#1b2c44';
       ctx.fillRect(d.x, d.y, rw, rh);
+
+      // Hydraulic caution stripes clipped to door body
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(d.x, d.y, rw, rh);
+      ctx.clip();
+      ctx.strokeStyle = d.unlocked ? 'rgba(24, 255, 214, 0.14)' : 'rgba(255, 179, 0, 0.15)';
+      ctx.lineWidth = 6;
+      for (let s = -rh; s < rw + rh; s += 20) {
+        ctx.beginPath();
+        ctx.moveTo(d.x + s, d.y);
+        ctx.lineTo(d.x + s + rh * 0.6, d.y + rh);
+        ctx.stroke();
+      }
+      ctx.restore();
+
       ctx.strokeStyle = d.unlocked ? '#18ffd6' : '#ffb300';
       ctx.lineWidth = 2.5;
       ctx.strokeRect(d.x + 1, d.y + 1, rw - 2, rh - 2);
