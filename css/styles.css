@@ -1086,6 +1086,20 @@
     line-height: 1.45;
   }
 
+  .level-badge-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .level-record-line {
+    margin-block-start: 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--teal-400);
+  }
+
   .manual-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));

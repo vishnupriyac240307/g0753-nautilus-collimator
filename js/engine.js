@@ -582,12 +582,23 @@ export class GameEngine {
     const cards = LEVEL_METADATA.map((meta) => {
       const card = document.createElement('article');
       const done = this.completedLevels.has(meta.id);
+      const rec = this.levelRecords[meta.id];
       card.className = `level-card${done ? ' completed' : ''}`;
 
       const head = document.createElement('div');
+      const badgeRow = document.createElement('div');
+      badgeRow.className = 'level-badge-row';
       const badge = document.createElement('span');
       badge.className = `badge ${done ? 'badge-teal' : 'badge-cyan'}`;
       badge.textContent = done ? `${meta.code} • CLEARED` : meta.code;
+      badgeRow.append(badge);
+
+      if (rec?.rank) {
+        const rankBadge = document.createElement('span');
+        rankBadge.className = `badge ${rec.rank === 'S' ? 'badge-gold' : 'badge-cyan'}`;
+        rankBadge.textContent = `RANK ${rec.rank}`;
+        badgeRow.append(rankBadge);
+      }
 
       const title = document.createElement('h2');
       title.textContent = meta.name;
@@ -595,7 +606,14 @@ export class GameEngine {
       const diff = document.createElement('p');
       diff.textContent = `Difficulty: ${meta.difficulty} — ${meta.summary}`;
 
-      head.append(badge, title, diff);
+      head.append(badgeRow, title, diff);
+
+      if (rec) {
+        const metaStats = document.createElement('p');
+        metaStats.className = 'level-record-line';
+        metaStats.textContent = `Best: ${this._formatTime(rec.bestTime)} • Hull: ${rec.bestHull}%${rec.zeroHints ? ' • No-Hint Mastery' : ''}`;
+        head.append(metaStats);
+      }
 
       const btn = document.createElement('button');
       btn.type = 'button';
