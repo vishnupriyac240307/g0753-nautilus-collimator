@@ -1498,7 +1498,7 @@ export class GameRenderer {
     const mapW = 186;
     const mapH = Math.round((level.height / level.width) * mapW);
     const x0 = this.width - mapW - 16;
-    const y0 = this.height - mapH - 114;
+    const y0 = this.height - mapH - 120;
     const sx = mapW / level.width;
     const sy = mapH / level.height;
 

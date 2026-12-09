@@ -701,10 +701,10 @@
   .hud-controls-legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem 0.7rem;
+    gap: 0.45rem 0.65rem;
     font-size: 0.72rem;
     color: var(--text-muted);
-    max-inline-size: 325px;
+    max-inline-size: 365px;
   }
 
   kbd {
