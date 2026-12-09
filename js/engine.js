@@ -139,6 +139,7 @@ export class GameEngine {
       tutDesc: document.getElementById('tutorial-desc'),
       btnHudHint: document.getElementById('btn-hud-hint'),
       btnHudNotes: document.getElementById('btn-hud-notes'),
+      btnHudTheme: document.getElementById('btn-hud-theme'),
       btnHudSonar: document.getElementById('btn-hud-sonar'),
       btnHudCoolant: document.getElementById('btn-hud-coolant'),
       btnGameoverCheckpoint: document.getElementById('btn-gameover-checkpoint'),
@@ -333,6 +334,7 @@ export class GameEngine {
     this.dom.btnHudSonar.addEventListener('click', () => this.triggerSonarPing());
     this.dom.btnHudHint.addEventListener('click', () => this.toggleHint());
     this.dom.btnHudNotes.addEventListener('click', () => this.openFieldNotes());
+    this.dom.btnHudTheme.addEventListener('click', () => this.cycleTheme());
 
     document.getElementById('btn-ballast-l-dec').addEventListener('click', () => this._adjustBallast('left', -1));
     document.getElementById('btn-ballast-l-inc').addEventListener('click', () => this._adjustBallast('left', 1));
