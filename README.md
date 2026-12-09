@@ -18,6 +18,10 @@ Deep beneath the ocean lies the abandoned **Nautilus System**, a submerged resea
 - **Navigation & Survival**:
   - **Live Tactical Sonar Minimap & Edge Objective Pings** plus an active **Sonar Ping (`F`)** to locate hazards and distant nodes.
   - **Safe-Zone Hull Stabilization, Repair Cells, and Mid-Sector Checkpoints** allow tactical recovery and checkpoint respawning in deeper sectors.
+- **Clues, Themes & UI/UX**:
+  - **3-Tier Progressive Clues (`H`)**, **World-Space Clue Beacons**, **Live Alignment Coach**, and a **Sector Field Notes Checklist (`N`)**.
+  - **5 Switchable Visual Themes (`T`)**: *Abyssal Cyan*, *Bioluminescent Violet*, *Volcanic Thermal Amber*, *Emerald Trench*, and *High-Contrast Sonar*.
+  - **Mission Timer, S/A/B Sector Ranks, Zero-Hint Mastery Badges**, clickable HUD ballast `−/+` steppers, event toast notifications, and an optional **On-Screen Touch Flight Pad**.
 - **Environmental Physics**:
   - **Crushing Depth Gradients**: Sweeping and pulsing high-pressure zones with warning telegraphs and Safe Zone shelters.
   - **Thermal Vents & Cycles**: Ambient temperature cycles and localized thermal vents expand collimator chambers asymmetrically, requiring active compensation.
@@ -38,7 +42,9 @@ Deep beneath the ocean lies the abandoned **Nautilus System**, a submerged resea
 | `Mouse Move` | Aim submersible particle beam emitter |
 | `C` | Vent Cryo-Coolant pulse (cools nearby collimators) |
 | `F` | Emit active sonar ping (reveals hazards & targets) |
-| `H` | Toggle dynamic stage hint & exact chamber clue |
+| `H` | Toggle 3-tier dynamic stage hint & clue beacons |
+| `N` | Open Sector Field Notes & clue checklist |
+| `T` | Cycle visual UI & ocean theme |
 | `Escape` | Pause / Resume |
 
 ## Four Playable Sectors
