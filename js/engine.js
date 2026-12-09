@@ -54,6 +54,7 @@ export class GameEngine {
     this.screen = 'menu'; // menu | intro | playing | paused | level_complete | game_over | cinematic | victory
     this.currentLevelId = 1;
     this.completedLevels = new Set();
+    this.levelRecords = {};
     this.reducedFx = false;
     this.touchPadEnabled = false;
     this.theme = 'abyssal';
@@ -206,6 +207,9 @@ export class GameEngine {
       if (Array.isArray(saved.completedLevels)) {
         this.completedLevels = new Set(saved.completedLevels);
       }
+      if (saved.levelRecords && typeof saved.levelRecords === 'object') {
+        this.levelRecords = saved.levelRecords;
+      }
       if (saved.audio) {
         this.sound.setSettings(saved.audio);
         this.dom.volMaster.value = Math.round(saved.audio.masterVol * 100);
@@ -237,6 +241,7 @@ export class GameEngine {
         STORAGE_KEY,
         JSON.stringify({
           completedLevels: [...this.completedLevels],
+          levelRecords: this.levelRecords,
           reducedFx: this.reducedFx,
           touchPadEnabled: this.touchPadEnabled,
           theme: this.theme,
@@ -1121,6 +1126,7 @@ export class GameEngine {
 
         if (this.state.cinematicProgress >= 1) {
           this.completedLevels.add(4);
+          this._recordSectorCompletion(4);
           this._saveProgress();
           this._setScreen('victory');
           this._showVictoryDialog();
@@ -1175,11 +1181,37 @@ export class GameEngine {
         this.sound.updateContinuous({ active: false });
         this.sound.playLevelComplete();
         this.completedLevels.add(level.id);
+        this._recordSectorCompletion(level.id);
         this._saveProgress();
         this._setScreen('level_complete');
         this._showCompleteDialog();
       }
     }
+  }
+
+  _computeRank(levelId, elapsed, hull, hintsUsed) {
+    const parTimes = { 1: 95, 2: 140, 3: 210, 4: 260 };
+    const par = parTimes[levelId] || 150;
+    if (hull >= 80 && elapsed <= par && hintsUsed === 0) return 'S';
+    if (hull >= 50 && elapsed <= par * 1.45) return 'A';
+    return 'B';
+  }
+
+  _recordSectorCompletion(levelId) {
+    if (!this.state) return;
+    const elapsed = Math.round(this.state.elapsed);
+    const hull = Math.round(this.state.sub.health);
+    const zeroHints = this.state.hintsUsed === 0;
+    const rank = this._computeRank(levelId, elapsed, hull, this.state.hintsUsed);
+    const rankOrder = { S: 3, A: 2, B: 1 };
+
+    const prev = this.levelRecords[levelId] || {};
+    this.levelRecords[levelId] = {
+      bestTime: prev.bestTime !== undefined ? Math.min(prev.bestTime, elapsed) : elapsed,
+      bestHull: prev.bestHull !== undefined ? Math.max(prev.bestHull, hull) : hull,
+      zeroHints: Boolean(prev.zeroHints || zeroHints),
+      rank: (rankOrder[rank] || 0) >= (rankOrder[prev.rank] || 0) ? rank : prev.rank
+    };
   }
 
   _formatTime(totalSeconds) {
