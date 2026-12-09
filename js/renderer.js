@@ -118,6 +118,15 @@ export class GameRenderer {
       color: i % 2 === 0 ? '#00e5ff' : '#9d4edd'
     }));
 
+    this.schoolFish = Array.from({ length: 14 }, (_, i) => ({
+      x: 100 + i * 185,
+      y: 140 + (i % 5) * 145,
+      speed: 22 + (i % 4) * 9,
+      dir: i % 2 === 0 ? 1 : -1,
+      phase: i * 0.85,
+      color: i % 3 === 0 ? '#18ffd6' : '#66f0ff'
+    }));
+
     this.bubbles = [];
     this.sparks = [];
   }
@@ -266,6 +275,7 @@ export class GameRenderer {
     ctx.translate(-camera.x + shakeX, -camera.y + shakeY);
 
     this._drawJellyfish(ctx, time, camera.x, camera.y);
+    this._drawSchoolingFish(ctx, time, camera.x, camera.y);
     this._drawFlora(ctx, level.flora, time);
     this._drawSafeZones(ctx, level.safeZones, time);
     this._drawCurrents(ctx, level.currents, time);
@@ -339,6 +349,19 @@ export class GameRenderer {
     ctx.fillStyle = color;
     const step = 360;
     const start = -((offsetX % step) + step) % step;
+
+    // Distant undulating abyssal trench ridge contour
+    ctx.beginPath();
+    ctx.moveTo(0, this.height);
+    for (let rx = 0; rx <= this.width + 60; rx += 60) {
+      const worldX = rx + offsetX * 0.6;
+      const ridgeY = this.height * 0.78 + Math.sin(worldX * 0.006) * 28 + Math.cos(worldX * 0.015) * 14;
+      ctx.lineTo(rx, ridgeY);
+    }
+    ctx.lineTo(this.width, this.height);
+    ctx.closePath();
+    ctx.fill();
+
     for (let x = start; x < this.width + step; x += step) {
       // Distant industrial pillars & archways
       ctx.fillRect(x + 40, this.height * 0.25, 48, this.height * 0.75);
@@ -350,6 +373,31 @@ export class GameRenderer {
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  _drawSchoolingFish(ctx, time, camX, camY) {
+    for (const f of this.schoolFish) {
+      const span = 2600;
+      const fx = ((f.x + time * f.speed * f.dir) % span + span) % span;
+      const fy = f.y + Math.sin(time * 2.2 + f.phase) * 14;
+      if (fx < camX - 60 || fx > camX + this.width + 60 || fy < camY - 60 || fy > camY + this.height + 60) continue;
+
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.scale(f.dir, 1);
+      ctx.globalAlpha = 0.42;
+      ctx.fillStyle = f.color;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 7.5, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-7, 0);
+      ctx.lineTo(-12, -3.5);
+      ctx.lineTo(-12, 3.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   _drawJellyfish(ctx, time, camX, camY) {
