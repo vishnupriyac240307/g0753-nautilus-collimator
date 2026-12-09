@@ -55,6 +55,7 @@ export class GameEngine {
     this.currentLevelId = 1;
     this.completedLevels = new Set();
     this.reducedFx = false;
+    this.touchPadEnabled = false;
     this.theme = 'abyssal';
 
     this.state = null;
@@ -187,6 +188,9 @@ export class GameEngine {
       volSfxOut: document.getElementById('vol-sfx-out'),
       chkMute: document.getElementById('chk-mute'),
       chkReducedFx: document.getElementById('chk-reduced-fx'),
+      chkTouchPad: document.getElementById('chk-touch-pad'),
+      touchPad: document.getElementById('touch-pad'),
+      btnTouchBeam: document.getElementById('btn-touch-beam'),
       selTheme: document.getElementById('sel-theme'),
       btnMenuTheme: document.getElementById('btn-menu-theme'),
       btnMenuMute: document.getElementById('btn-menu-mute'),
@@ -213,6 +217,11 @@ export class GameEngine {
         this.reducedFx = saved.reducedFx;
         this.dom.chkReducedFx.checked = saved.reducedFx;
       }
+      if (typeof saved.touchPadEnabled === 'boolean') {
+        this.touchPadEnabled = saved.touchPadEnabled;
+        this.dom.chkTouchPad.checked = saved.touchPadEnabled;
+        this.dom.touchPad.hidden = !saved.touchPadEnabled;
+      }
       if (saved.theme) {
         this.setTheme(saved.theme, false);
       }
@@ -229,6 +238,7 @@ export class GameEngine {
         JSON.stringify({
           completedLevels: [...this.completedLevels],
           reducedFx: this.reducedFx,
+          touchPadEnabled: this.touchPadEnabled,
           theme: this.theme,
           audio: {
             masterVol: this.sound.masterVol,
@@ -430,6 +440,35 @@ export class GameEngine {
       if (this.state) this.state.reducedFx = this.reducedFx;
       this._saveProgress();
     });
+
+    this.dom.chkTouchPad.addEventListener('change', () => {
+      this.touchPadEnabled = this.dom.chkTouchPad.checked;
+      this.dom.touchPad.hidden = !this.touchPadEnabled;
+      this._saveProgress();
+    });
+
+    for (const btn of this.dom.touchPad.querySelectorAll('[data-dir]')) {
+      const dir = btn.dataset.dir;
+      const setDir = (val) => {
+        this.input[dir] = val;
+        if (val) {
+          if (dir === 'left') this.tutorial.movedLeft = true;
+          if (dir === 'right') this.tutorial.movedRight = true;
+          if (dir === 'up') this.tutorial.movedUp = true;
+          if (dir === 'down') this.tutorial.movedDown = true;
+        }
+      };
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); setDir(true); });
+      btn.addEventListener('pointerup', () => setDir(false));
+      btn.addEventListener('pointerleave', () => setDir(false));
+      btn.addEventListener('pointercancel', () => setDir(false));
+    }
+
+    const setBeam = (val) => { this.input.beam = val; };
+    this.dom.btnTouchBeam.addEventListener('pointerdown', (e) => { e.preventDefault(); setBeam(true); });
+    this.dom.btnTouchBeam.addEventListener('pointerup', () => setBeam(false));
+    this.dom.btnTouchBeam.addEventListener('pointerleave', () => setBeam(false));
+    this.dom.btnTouchBeam.addEventListener('pointercancel', () => setBeam(false));
 
     this.dom.selTheme.addEventListener('change', () => {
       this.setTheme(this.dom.selTheme.value, true);
