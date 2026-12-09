@@ -555,6 +555,8 @@ export class GameEngine {
         this.toggleHint();
       } else if (code === 'KeyN' && !e.repeat) {
         this.openFieldNotes();
+      } else if (code === 'KeyT' && !e.repeat) {
+        this.cycleTheme();
       }
     });
 
