@@ -871,6 +871,56 @@
     display: none;
   }
 
+  .touch-pad {
+    position: absolute;
+    inset-inline: 1rem;
+    inset-block-end: 6.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .touch-pad[hidden] {
+    display: none;
+  }
+
+  .touch-dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 42px);
+    grid-template-rows: repeat(3, 42px);
+    gap: 4px;
+    pointer-events: auto;
+  }
+
+  .touch-up { grid-column: 2; grid-row: 1; }
+  .touch-left { grid-column: 1; grid-row: 2; }
+  .touch-right { grid-column: 3; grid-row: 2; }
+  .touch-down { grid-column: 2; grid-row: 3; }
+
+  .touch-btn {
+    pointer-events: auto;
+    border-radius: 10px;
+    border: 1px solid var(--panel-border);
+    background: var(--panel-bg);
+    color: var(--cyan-300);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .touch-btn:active {
+    background: rgba(0, 229, 255, 0.25);
+    border-color: var(--teal-400);
+  }
+
+  .touch-beam-btn {
+    padding: 0.9rem 1.25rem;
+    border-color: var(--amber-400);
+    color: var(--amber-400);
+  }
+
   @keyframes toast-pop {
     from {
       opacity: 0;

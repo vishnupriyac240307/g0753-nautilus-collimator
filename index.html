@@ -241,6 +241,17 @@
           <span><kbd>H</kbd> Hint</span>
         </section>
       </div>
+
+      <!-- Optional On-Screen Touch / Trackpad Flight Pad -->
+      <div id="touch-pad" class="touch-pad" hidden aria-label="On-screen flight and beam controls">
+        <div class="touch-dpad">
+          <button type="button" class="touch-btn touch-up" data-dir="up" aria-label="Ascend">▲</button>
+          <button type="button" class="touch-btn touch-left" data-dir="left" aria-label="Reverse">◀</button>
+          <button type="button" class="touch-btn touch-right" data-dir="right" aria-label="Forward">▶</button>
+          <button type="button" class="touch-btn touch-down" data-dir="down" aria-label="Dive">▼</button>
+        </div>
+        <button type="button" id="btn-touch-beam" class="touch-btn touch-beam-btn" aria-label="Hold to Fire Particle Beam">BEAM</button>
+      </div>
     </header>
 
     <!-- Native Modal Dialogs -->
@@ -371,6 +382,10 @@
           <label class="setting-check">
             <input type="checkbox" id="chk-reduced-fx">
             <span>Reduced Screen Shake &amp; Distortion FX</span>
+          </label>
+          <label class="setting-check">
+            <input type="checkbox" id="chk-touch-pad">
+            <span>Show On-Screen Touch Flight Pad</span>
           </label>
         </div>
         <div class="dialog-actions">
