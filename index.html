@@ -414,7 +414,10 @@
     <!-- Level Complete Dialog -->
     <dialog id="dialog-complete" aria-labelledby="complete-title">
       <div class="dialog-frame">
-        <span class="badge badge-teal">SECTOR STABILIZED</span>
+        <div class="level-badge-row">
+          <span class="badge badge-teal">SECTOR STABILIZED</span>
+          <span id="complete-rank-badge" class="badge badge-gold">RANK S</span>
+        </div>
         <h1 id="complete-title">Research Relay Online</h1>
         <p id="complete-desc" class="dialog-copy"></p>
         <div class="stats-summary" id="complete-stats"></div>
@@ -442,7 +445,10 @@
     <!-- Final Victory Dialog -->
     <dialog id="dialog-victory" aria-labelledby="victory-title">
       <div class="dialog-frame dialog-wide">
-        <span class="badge badge-gold">NETWORK RESTORED</span>
+        <div class="level-badge-row">
+          <span class="badge badge-gold">NETWORK RESTORED</span>
+          <span id="victory-rank-badge" class="badge badge-teal">RANK S</span>
+        </div>
         <h1 id="victory-title">The Nautilus System Awakens</h1>
         <p class="dialog-copy">
           All four deep-sea sectors are synchronized. Parallel particle beams stabilize the abyssal thermal vents,

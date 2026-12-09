@@ -176,8 +176,10 @@ export class GameEngine {
       levelsGrid: document.getElementById('levels-grid'),
       completeDesc: document.getElementById('complete-desc'),
       completeStats: document.getElementById('complete-stats'),
+      completeRankBadge: document.getElementById('complete-rank-badge'),
       gameoverReason: document.getElementById('gameover-reason'),
       victoryStats: document.getElementById('victory-stats'),
+      victoryRankBadge: document.getElementById('victory-rank-badge'),
       pauseInfo: document.getElementById('pause-sector-info'),
 
       // Settings controls
@@ -1240,14 +1242,13 @@ export class GameEngine {
   }
 
   _buildStatTiles(container) {
-    const { sub, elapsed, level } = this.state;
-    const secs = Math.round(elapsed);
-    const mins = Math.floor(secs / 60);
-    const rem = String(secs % 60).padStart(2, '0');
+    const { sub, elapsed, level, hintsUsed } = this.state;
+    const rank = this._computeRank(level.id, Math.round(elapsed), Math.round(sub.health), hintsUsed);
     const stats = [
-      { label: 'TIME', val: `${mins}:${rem}` },
+      { label: 'TIME', val: this._formatTime(elapsed) },
       { label: 'HULL LEFT', val: `${Math.round(sub.health)}%` },
-      { label: 'APERTURES', val: `${level.targets.length}/${level.targets.length}` }
+      { label: 'HINTS USED', val: String(hintsUsed) },
+      { label: 'RANK', val: rank }
     ];
     const nodes = stats.map((st) => {
       const div = document.createElement('div');
@@ -1263,13 +1264,18 @@ export class GameEngine {
   }
 
   _showCompleteDialog() {
-    const { level } = this.state;
+    const { level, sub, elapsed, hintsUsed } = this.state;
+    const rank = this._computeRank(level.id, Math.round(elapsed), Math.round(sub.health), hintsUsed);
+    this.dom.completeRankBadge.textContent = `RANK ${rank}`;
     this.dom.completeDesc.textContent = `${level.code} (${level.name}) collimators are synchronized and sealed.`;
     this._buildStatTiles(this.dom.completeStats);
     this.dom.dlgComplete.showModal();
   }
 
   _showVictoryDialog() {
+    const { level, sub, elapsed, hintsUsed } = this.state;
+    const rank = this._computeRank(level.id, Math.round(elapsed), Math.round(sub.health), hintsUsed);
+    this.dom.victoryRankBadge.textContent = `RANK ${rank}`;
     this._buildStatTiles(this.dom.victoryStats);
     this.dom.dlgVictory.showModal();
   }
