@@ -129,6 +129,7 @@ export class GameRenderer {
 
     this.bubbles = [];
     this.sparks = [];
+    this.wakeTrail = [];
   }
 
   setTheme(themeName) {
@@ -180,9 +181,18 @@ export class GameRenderer {
         const tailY = sub.y - sub.facing * Math.sin(sub.angle) * 32;
         this.spawnBubble(tailX, tailY + (Math.random() - 0.5) * 8, -sub.vx * 0.15, -24 - Math.random() * 20, 1.8 + Math.random() * 2.2);
       }
+      if (spd > 20) {
+        this.wakeTrail.push({ x: sub.x, y: sub.y, life: 0.7 });
+        if (this.wakeTrail.length > 22) this.wakeTrail.shift();
+      }
       if (sub.damageFlash > 0.1 && Math.random() < 0.5) {
         this.spawnSpark(sub.x + (Math.random() - 0.5) * 20, sub.y + (Math.random() - 0.5) * 14, '#ff5722', 2);
       }
+    }
+
+    for (let i = this.wakeTrail.length - 1; i >= 0; i--) {
+      this.wakeTrail[i].life -= dt;
+      if (this.wakeTrail[i].life <= 0) this.wakeTrail.splice(i, 1);
     }
 
     for (let i = this.bubbles.length - 1; i >= 0; i--) {
@@ -296,6 +306,7 @@ export class GameRenderer {
     this._drawSplitters(ctx, level.splitters || [], time);
     this._drawTargets(ctx, level.targets, time);
     this._drawParticleBeams(ctx, state.beamSegments, time);
+    this._drawWakeTrail(ctx);
     this._drawSubmarine(ctx, sub, time, state.input);
     this._drawBubblesAndSparks(ctx);
     this._drawSonarPulse(ctx, state);
@@ -1096,6 +1107,24 @@ export class GameRenderer {
       ctx.beginPath();
       ctx.arc(seg.x2, seg.y2, 4 + Math.sin(time * 18) * 1.5, 0, Math.PI * 2);
       ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawWakeTrail(ctx) {
+    if (this.wakeTrail.length < 2) return;
+    ctx.save();
+    for (let i = 1; i < this.wakeTrail.length; i++) {
+      const p0 = this.wakeTrail[i - 1];
+      const p1 = this.wakeTrail[i];
+      const a = Math.max(0, p1.life / 0.7) * 0.25;
+      ctx.strokeStyle = `rgba(102, 240, 255, ${a})`;
+      ctx.lineWidth = (i / this.wakeTrail.length) * 10;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
     }
     ctx.restore();
   }
