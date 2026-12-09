@@ -274,6 +274,10 @@ export class GameEngine {
     const idx = THEMES.findIndex((t) => t.id === this.theme);
     const next = THEMES[(idx + 1) % THEMES.length];
     this.setTheme(next.id, true);
+    this.sound.playThemeSwitch();
+    if (this.screen === 'playing') {
+      this.showToast(`THEME: ${next.label.toUpperCase()}`);
+    }
   }
 
   showToast(message, durationMs = 2400) {
@@ -336,6 +340,7 @@ export class GameEngine {
     document.getElementById('btn-ballast-r-inc').addEventListener('click', () => this._adjustBallast('right', 1));
     this.dom.btnHintExact.addEventListener('click', () => {
       this.hintState.tier = (this.hintState.tier % 3) + 1;
+      this.sound.playClueChime();
       this._renderHintBanner();
     });
     this.dom.btnHintLocate.addEventListener('click', () => {
@@ -878,6 +883,7 @@ export class GameEngine {
 
   openFieldNotes() {
     if (!this.state) return;
+    this.sound.playClueChime();
     const { level } = this.state;
     this.dom.notesSub.textContent = `${level.code} – ${level.name} (${level.difficulty})`;
     const entries = getLevelClueLog(level).map((item) => {
@@ -897,6 +903,7 @@ export class GameEngine {
     this.hintState.tier = 1;
     if (nextOpen) {
       this.state.hintsUsed += 1;
+      this.sound.playClueChime();
     }
     this.dom.btnHudHint.setAttribute('aria-expanded', String(nextOpen));
     this._renderHintBanner();
