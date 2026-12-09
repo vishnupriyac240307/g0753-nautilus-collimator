@@ -483,6 +483,30 @@ export class GameEngine {
     this.dom.btnMenuTheme.addEventListener('click', () => {
       this.cycleTheme();
     });
+
+    const resetBtn = document.getElementById('btn-reset-progress');
+    let armedReset = false;
+    let resetTimer = null;
+    resetBtn.addEventListener('click', () => {
+      if (!armedReset) {
+        armedReset = true;
+        resetBtn.textContent = 'Confirm Reset?';
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+          armedReset = false;
+          resetBtn.textContent = 'Reset Progress';
+        }, 3000);
+        return;
+      }
+      armedReset = false;
+      clearTimeout(resetTimer);
+      this.completedLevels.clear();
+      this.levelRecords = {};
+      this.tutorial.skipped = false;
+      this._saveProgress();
+      resetBtn.textContent = 'Progress Cleared';
+      setTimeout(() => { resetBtn.textContent = 'Reset Progress'; }, 1800);
+    });
   }
 
   _bindInputs() {
